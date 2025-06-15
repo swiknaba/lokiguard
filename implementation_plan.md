@@ -1,154 +1,241 @@
-# LokiGuard
+# LokiGuard - Implementation Plan
 
-## Overview - From a user perspective
+## Overview
 
-Bring a mobile router with you to any hotel or public WiFi. It can connect to the local network via WiFi or LAN cable.
+A dual-WiFi portable Raspberry Pi router that creates secure tunnels through self-hosted exit nodes using WireGuard (fast) and V2Ray/VMess (stealth) protocols.
 
-It spawns a secure WiFi network, which let's you connect to the general internet using a remote VPN server.
+**User Experience**: Connect to hotel WiFi via cable or WiFi, then broadcast a secure WiFi network that tunnels all traffic through your own exit nodes.
 
-Optionally, have a VPN server running in your home.
+## Architecture Overview
 
-You can access the mobile router via a web interface to configure the VPN (switch server, reboot, ..).
+### Components
+1. **Exit Nodes** (Home + Cloud VPS): Run WireGuard server, V2Ray server, and API endpoints
+2. **Mobile Router** (Raspberry Pi): Single container with hotspot, VPN clients, web dashboard, and routing logic
 
-## Technical Overview
+### Technology Stack
+- **OS**: Alpine Linux (all nodes)
+- **Orchestration**: Docker Compose (all nodes)
+- **Mobile Router Backend**: Ruby with Kirei Framework
+- **Mobile Router Frontend**: Plain HTML/JavaScript
+- **VPN Protocols**: WireGuard (fast), V2Ray/VMess (stealth)
 
-A dual-WiFi portable router securely tunnels all traffic from client devices through a self-hosted mesh of WireGuard and V2Ray exit nodes, including a private home node and fallback VPSs.
+## Detailed Architecture
 
-Each node runs containerized VPN, SSH, and controller services; the Pi acts as a hotspot and controller, selecting tunnels based on speed or stealth.
+### WiFi Setup on Mobile Router
+- **wlan0**: Connects to hotel/public WiFi or ethernet for internet access
+- **wlan1**: Broadcasts single SSID "LokiGuard-WiFi"
+- **Mode Selection**: Users switch between Fast/Stealth via web dashboard (192.168.4.1:8080)
 
-Security, reliability, and user experience are built in — from DNS protection to a friendly dashboard and automatic fallback logic.
+### Network Flow
+```
+[Hotel WiFi] → [wlan0] → [Raspberry Pi] → [VPN Tunnel] → [Exit Node] → [Internet]
+                            ↓
+[Client Devices] → [wlan1] → [Same VPN Tunnel]
+```
 
-## High-Level Implementation Plan
+## Exit Node Implementation
 
-### Remote Exit Nodes (Home + VPSs)
+### Services (Docker Compose)
+```yaml
+# docker-compose.yml for exit nodes
+services:
+  wireguard-server:
+    # WireGuard VPN server on port 51820/udp
 
-This can be a server from any provider or e.g. a raspberry PI in your home.
-We need to harden the host firewall; expose only necessary ports (VPN + SSH).
+  v2ray-server:
+    # VMess server on port 443/tcp (TLS) and 8443/udp
 
-All services are dockerized, the following services are needed:
+  api-controller:
+    # Ruby API for health checks, key exchange
+    # Endpoints: /healthz, /public-key, /node-info
 
-* wireguard-server: fast Layer 3 VPN
-* v2ray-stealth: obfuscated vmess tunnel
-* bastion-ssh: jump host with SSH key-based auth
-* controller: handles healthchecks, dnsmasq, monitoring
+  nginx:
+    # Reverse proxy for HTTPS termination
+```
 
-### Mobile Hotspot Setup
+### Key Features
+- **Health Check**: `/healthz` endpoint returns 204 OK
+- **Key Exchange**: `/public-key` endpoint serves WireGuard public key
+- **Auto-restart**: All containers with `restart: always`
+- **Firewall**: Only expose VPN ports (51820, 443, 8443) and SSH
 
-This is based on a Raspberry PI.
+## Mobile Router Implementation
 
-Add 2 WiFi interfaces:
+### Single Container Architecture
+```yaml
+# docker-compose.yml for mobile router
+services:
+  lokiguard-router:
+    # Monolithic container containing:
+    # - hostapd (WiFi hotspot)
+    # - dnsmasq (DHCP/DNS)
+    # - wpa_supplicant (upstream WiFi)
+    # - wireguard-client
+    # - v2ray-client
+    # - iptables (NAT + kill switch)
+    # - Ruby web dashboard
+    # - routing logic
+```
 
-* wlan0: connects to hotel/public WiFi
-* wlan1: broadcasts Fast-Net and Stealth-Net SSIDs
+### Key Services Inside Container
+1. **Network Services**:
+   - `hostapd`: Broadcasts "LokiGuard-WiFi"
+   - `dnsmasq`: DHCP (192.168.4.2-192.168.4.100), DNS (1.1.1.1)
+   - `wpa_supplicant`: Connects to hotel WiFi
 
-Run a single Docker container with: hostapd, dnsmasq, iptables, wireguard-client, v2ray-client, routing-agent, dashboard
+2. **VPN Clients**:
+   - `wireguard-client`: Fast tunnel
+   - `v2ray-client`: Stealth tunnel (VMess over TLS/UDP)
 
-Security Measures:
+3. **Web Dashboard** (Ruby + Kirei Framework):
+   - **URL**: http://192.168.4.1:8080
+   - **Auth**: Hardcoded password (for now)
+   - **Features**: Mode selection, status display, manual reconnect
 
-* Force secure DNS (1.1.1.1 or DoH)
-* Add iptables-based kill switch
-* Bind dashboard to LAN only, require password or 2FA
-* SSH hardened via keys, custom port, optional allowlist
+4. **Routing Logic**:
+   - User selects Fast or Stealth mode via dashboard
+   - `iptables` rules route traffic through selected tunnel
+   - Kill switch: Drop traffic if VPN is down
 
-Reliability + UX Enhancements:
+## APIs and Communication
 
-* Auto-reconnect tunnels via healthchecks
-* Provide fallback exit nodes per SSID
+### Exit Node API Endpoints
+```ruby
+# /healthz - Health check
+GET /healthz
+Response: 204 No Content
 
-Web UI for:
+# /public-key - WireGuard public key
+GET /public-key
+Response: { "public_key": "...", "endpoint": "ip:port" }
 
-* Tunnel selection
-* Real-time status
-* Manual reconnect
-* Optional: LED or screen for live feedback
-* On boot: check if updated Docker images are available, if yes, pull before launching the container (on error, boot the existing container)
+# /node-info - Node metadata
+GET /node-info
+Response: { "name": "home-node", "location": "US", "protocols": ["wireguard", "v2ray"] }
+```
 
-## Detailed Plan
+### Mobile Router API Discovery
+- Mobile router polls known exit nodes periodically
+- Fetches public keys and connection info
+- Updates VPN configurations dynamically
 
-### Remote Exit Node Setup (Home + VPSs)
+## Captive Portal Handling
 
-Each node runs in Docker.
+### Proxy Strategy
+1. Mobile router detects captive portal on upstream connection
+2. Dashboard shows "Complete Hotel Login" button
+3. Clicking opens proxied captive portal page
+4. User completes login through LokiGuard interface
+5. Mobile router forwards authentication to hotel network
 
-#### Containers
+### Implementation
+- Detect captive portal: HTTP requests get redirected (3xx status)
+- Proxy captive portal content through Ruby web app
+- Forward POST/GET requests from mobile router to hotel portal
 
-* `wireguard-server`: Exposes VPN (Layer 3) on port 51820 (UDP)
-* `v2ray-stealth`: vmess protocol, obfuscated with WebSocket/TLS/QUIC (port 443 or 8443)
-* `bastion-ssh`: SSH jump host (non-default port, key-based auth)
-* `node-controller`: DNS/DHCP (dnsmasq), metrics, healthchecks
+## Security Measures
 
-#### Steps
+### Mobile Router
+- **DNS**: Force 1.1.1.1 or DNS-over-HTTPS
+- **Kill Switch**: `iptables` drops traffic if VPN down
+- **Dashboard**: Bind to LAN only (192.168.4.1)
 
-* Harden firewall: allow only WireGuard, V2Ray, SSH ports
-* Enable IP forwarding
-* Set up NAT rules for outbound traffic
-* Use Docker volumes/secrets to manage credentials/configs
-* Optionally expose metrics via `/status.json` endpoint
+### Exit Nodes
+- **Firewall**: Only allow VPN, SSH, HTTP API ports
+- **SSH**: Key-based auth only, non-default port
+- **IP Forwarding**: Enable for VPN traffic
+- **NAT**: Route VPN traffic to internet
 
-### Mobile Hotspot
+## Deployment Process
 
-This can be based on a Raspberry PI.
+### Exit Node Setup
+1. **Home Node**: Run on local server/Raspberry Pi
+   ```bash
+   # Install Docker & Docker Compose
+   git clone lokiguard-exit-node
+   cd lokiguard-exit-node
+   docker-compose up -d
+   ```
 
-Uses two WiFi interfaces:
+2. **Cloud Node**: Deploy on VPS (AWS, DigitalOcean, etc.)
+   ```bash
+   # Same process as home node
+   # Configure firewall rules for cloud provider
+   ```
 
-* `wlan0`: connects to hotel/public WiFi (via `wpa_supplicant` or `nmcli`)
-* `wlan1`: hosts AP (`hostapd`) with SSIDs:
-  * `Fast-Net` → routes via WireGuard
-  * `Stealth-Net` → routes via V2Ray
+### Mobile Router Setup
+1. **Hardware**: Raspberry Pi + USB WiFi dongle (if needed)
+2. **OS**: Flash Alpine Linux
+3. **Install**:
+   ```bash
+   # Install Docker
+   git clone lokiguard-mobile-router
+   cd lokiguard-mobile-router
+   docker-compose up -d
+   # Enable systemd service for auto-start
+   ```
 
-Software can run in a single Docker container (monolithic), with:
+## Development Roadmap
 
-* `hostapd`: Broadcasts SSIDs
-* `dnsmasq`: Assigns DHCP, forwards DNS
-* `iptables`: NAT + kill switch logic
-* `wireguard-client`: Connects to selected WireGuard exit
-* `v2ray-client`: Connects to selected vmess node
-* `routing-agent`: Detects tunnel health, performs failover
-* `dashboard`: Local web UI on `192.168.x.1:8080`
+### Phase 1: Core Infrastructure
+1. **Exit Node Docker Compose** with WireGuard + V2Ray servers
+2. **Mobile Router Docker Compose** with basic networking
+3. **Ruby API endpoints** for health checks and key exchange
+4. **Basic web dashboard** for mode selection
 
-Additional ideas:
+### Phase 2: VPN Integration
+1. **WireGuard client/server** configuration
+2. **V2Ray/VMess** setup with TLS and UDP variants
+3. **Automatic key exchange** between nodes and router
+4. **Traffic routing** based on selected mode
 
-* Auto-start container at boot
-* Configurable via `.env` or mounted config volume
-* Optionally support OTA updates
+### Phase 3: User Experience
+1. **Captive portal proxy** implementation
+2. **Auto-failover** logic with health checks
+3. **Status dashboard** with real-time connection info
+4. **Kill switch** and security hardening
 
-### Security Enhancements
+### Phase 4: Polish & Reliability
+1. **Automatic updates** for Docker images
+2. **Logging and monitoring**
+3. **LED/OLED status** indicators (optional)
+4. **Performance optimizations**
 
-* Force static DNS (e.g. 1.1.1.1) or use DNS-over-HTTPS with `cloudflared`
-* Add iptables kill switch:
-  * Drop all outbound traffic if VPN is down
-* Harden SSH:
-  * Disable passwords
-  * Use port knocking or IP allowlist (optional)
-* Secure dashboard:
-  * Bind to hotspot interface only
-  * Require password
+## File Structure
+```
+lokiguard/
+├── exit-node/
+│   ├── docker-compose.yml
+│   ├── wireguard/
+│   ├── v2ray/
+│   └── api-controller/ (Ruby app)
+├── mobile-router/
+│   ├── docker-compose.yml
+│   ├── Dockerfile
+│   ├── config/
+│   └── web-dashboard/ (Ruby app)
+└── docs/
+    ├── setup-guide.md
+    └── troubleshooting.md
+```
 
-### Reliability Measures
+## Configuration Examples
 
-* Use `healthcheck` scripts to:
-  * Monitor VPN tunnel connectivity
-  * Restart containers on failure
-  * Auto-switch to fallback nodes
-* Log tunnel uptime + connection errors (to `/tmp` or RAMdisk)
-* Set `restart: always` in all Docker containers
+### Exit Node Environment
+```env
+# .env for exit node
+WIREGUARD_PORT=51820
+V2RAY_PORT=443
+V2RAY_UDP_PORT=8443
+NODE_NAME=home-node
+NODE_LOCATION=US
+```
 
-### User Experience (UX)
-
-* Web UI:
-  * Select active exit node (dropdown)
-  * Show live tunnel status (latency, IP, node name)
-  * Toggle fast/stealth mode
-  * Reboot / reconnect buttons
-* Visual feedback:
-  * Optional OLED screen or LED for status
-* Automatic dashboard load:
-  * Redirect clients to `192.168.x.1` on connect
-* One-container restart:
-  * Easy reboot by non-techy users (e.g. family)
-* Optional QR code for WiFi + dashboard login
-
-### Optional Enhancements
-
-* Add Prometheus metrics endpoint
-* Track per-device usage via `iptables` accounting
-* Implement DoH proxy inside container
+### Mobile Router Environment
+```env
+# .env for mobile router
+WIFI_SSID=LokiGuard-WiFi
+WIFI_PASSWORD=change-me-to-a-strong-password
+DASHBOARD_PASSWORD=admin123
+EXIT_NODES=https://home.example.com,https://cloud.example.com
+```
