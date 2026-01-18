@@ -2,21 +2,22 @@ gem:
   # Add your `gem` command parameters here:
   #
   exclude:
+  - bigdecimal
+  - concurrent-ruby
   - erubi
+  - irb
+  - nio4r
   - parallel
   - rbi
+  - sequel_pg
   - spoom
   - syntax_tree
   - tapioca
   - thor
+  - tzinfo
+  - tzinfo-data
   - yard
   - yard-sorbet
-  - sequel_pg
-  - tzinfo-data
-  - tzinfo
-  - bigdecimal
-  - concurrent-ruby
-  - nio4r
 dsl:
   # Add your `dsl` command parameters here:
   #
