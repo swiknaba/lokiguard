@@ -1,4 +1,4 @@
-FROM alpine:3.19
+FROM alpine:3.23
 
 LABEL maintainer="LokiGuard"
 LABEL description="V2Ray VMess Server for LokiGuard Exit Node"

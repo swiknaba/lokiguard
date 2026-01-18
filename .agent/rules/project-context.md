@@ -27,7 +27,7 @@ trigger: always_on
 *   **Resiliency**: "One-command recovery" (restart container). Stealth mode for censorship resistance.
 
 ## Tech Stack
-*   **OS**: Alpine Linux.
+*   **OS**: Alpine Linux (version 3.23)
 *   **Orchestration**: Docker Compose.
 *   **Backend**: Ruby 3.4.7 + Kirei Framework.
 *   **Frontend**: Plain HTML/CSS/JS (Vanilla).

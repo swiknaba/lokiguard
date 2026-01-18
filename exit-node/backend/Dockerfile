@@ -1,4 +1,4 @@
-FROM ruby:3.4-alpine
+FROM ruby:3.4-alpine3.23
 
 LABEL maintainer="LokiGuard"
 LABEL description="API Controller for LokiGuard Exit Node"

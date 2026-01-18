@@ -1,4 +1,4 @@
-FROM alpine:3.19
+FROM alpine:3.23
 
 LABEL maintainer="LokiGuard"
 LABEL description="WireGuard VPN Server for LokiGuard Exit Node"
