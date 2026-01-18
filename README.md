@@ -51,6 +51,20 @@ docker-compose up -d
 
 Then connect to "LokiGuard-WiFi" and access the dashboard at http://192.168.4.1:8080
 
+### Build with Version Information
+
+To ensure the running application reports the correct version (git commit hash), pass the `GIT_SHA` environment variable when building and starting:
+
+```bash
+# Build with current commit hash
+GIT_SHA=$(git rev-parse --short HEAD) docker compose build
+
+# Start with current commit hash
+GIT_SHA=$(git rev-parse --short HEAD) docker compose up -d
+```
+
+If `GIT_SHA` is omitted, the version will report as `unknown`.
+
 ## Documentation
 
 - [Setup Guide](docs/setup-guide.md) - Complete installation instructions
