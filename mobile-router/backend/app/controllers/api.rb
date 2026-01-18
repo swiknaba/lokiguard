@@ -8,7 +8,7 @@ module Controllers
     # GET /api/status - Current VPN and connection status
     sig { returns(T.anything) }
     def status
-      result = Services::Status.call
+      result = Status.call
 
       render(Oj.dump(result.data, mode: :compat), status: 200)
     end
@@ -18,7 +18,7 @@ module Controllers
     def switch_mode
       mode = params.fetch("mode", nil)
 
-      result = Services::SwitchMode.call(mode: mode)
+      result = SwitchMode.call(mode: mode)
 
       if result.success?
         render(Oj.dump(result.data, mode: :compat), status: 200)
@@ -30,7 +30,7 @@ module Controllers
     # POST /api/reconnect - Trigger VPN reconnection
     sig { returns(T.anything) }
     def reconnect
-      result = Services::Reconnect.call
+      result = Reconnect.call
 
       if result.success?
         render(Oj.dump(result.data, mode: :compat), status: 200)
@@ -42,7 +42,7 @@ module Controllers
     # POST /api/portal/verify - Verify captive portal login completed
     sig { returns(T.anything) }
     def verify_portal
-      result = Services::CaptivePortal.verify
+      result = CaptivePortal.verify
 
       if result.success?
         render(Oj.dump(result.data, mode: :compat), status: 200)

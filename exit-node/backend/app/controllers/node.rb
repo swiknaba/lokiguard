@@ -8,7 +8,7 @@ module Controllers
     # GET /public-key - WireGuard public key for mobile router configuration
     sig { returns(T.anything) }
     def public_key
-      result = Services::PublicKey.call
+      result = PublicKey.call
 
       if result.success?
         render(Oj.dump(result.data, mode: :compat), status: 200)
@@ -20,7 +20,7 @@ module Controllers
     # GET /node-info - Node metadata for dashboard display
     sig { returns(T.anything) }
     def info
-      result = Services::NodeInfo.call
+      result = NodeInfo.call
 
       render(Oj.dump(result.data, mode: :compat), status: 200)
     end
