@@ -1,0 +1,105 @@
+# LokiGuard
+
+A portable Raspberry Pi-based VPN router that creates secure tunnels through self-hosted exit nodes using WireGuard (fast) and V2Ray/VMess (stealth) protocols.
+
+## Overview
+
+**User Experience**: Connect to hotel/public WiFi, then broadcast a secure WiFi network that tunnels all traffic through your own exit nodes. No VPN apps needed on client devices.
+
+```
+┌─────────────────┐     ┌────────────────────────┐     ┌───────────────┐
+│  Client Devices │     │     Mobile Router      │     │   Exit Node   │
+│ (Phone, Laptop) │ ──▶ │    (Raspberry Pi)      │ ──▶ │ (Home/Cloud)  │ ──▶ Internet
+│                 │WiFi │  LokiGuard-WiFi        │ VPN │               │
+└─────────────────┘     └────────────────────────┘     └───────────────┘
+                              │
+                              ▼
+                        Hotel/Public WiFi
+```
+
+## Features
+
+- 🔒 **Secure by Default**: All traffic encrypted through VPN tunnels
+- 🚀 **Two VPN Modes**: Fast (WireGuard) and Stealth (V2Ray/VMess)
+- 🌐 **Captive Portal Support**: Handle hotel WiFi login pages
+- 🔄 **Automatic Failover**: Switch to backup exit nodes on failure
+- 🛡️ **Kill Switch**: Block all traffic if VPN disconnects
+- 📱 **Web Dashboard**: Simple configuration at 192.168.4.1:8080
+- 🏠 **Self-Hosted**: Full control over your exit nodes
+
+## Quick Start
+
+### Exit Node (VPS or Home Server)
+
+```bash
+git clone https://github.com/your-org/lokiguard.git
+cd lokiguard/exit-node
+cp .env.example .env
+# Edit .env with your settings
+docker-compose up -d
+```
+
+### Mobile Router (Raspberry Pi)
+
+```bash
+git clone https://github.com/your-org/lokiguard.git
+cd lokiguard/mobile-router
+cp .env.example .env
+# Edit .env with your settings
+docker-compose up -d
+```
+
+Then connect to "LokiGuard-WiFi" and access the dashboard at http://192.168.4.1:8080
+
+## Documentation
+
+- [Setup Guide](docs/setup-guide.md) - Complete installation instructions
+- [Troubleshooting](docs/troubleshooting.md) - Common issues and solutions
+- [Architecture](DESIGN.md) - System design overview
+
+## Hardware Requirements
+
+### Mobile Router
+- Raspberry Pi 4 (4GB RAM recommended) or Pi 5
+- USB WiFi adapter with AP mode support
+- High-endurance microSD card (32GB+)
+- Power supply or power bank
+
+### Exit Node
+- Any Linux server with Docker support
+- 1GB RAM minimum
+- Public IP (static or DDNS)
+
+## Technology Stack
+
+- **OS**: Alpine Linux
+- **Orchestration**: Docker Compose
+- **Backend**: Ruby with [Kirei Framework](https://github.com/swiknaba/kirei)
+- **Frontend**: Plain HTML/JavaScript
+- **VPN**: WireGuard, V2Ray/VMess
+
+## Project Structure
+
+```
+lokiguard/
+├── exit-node/           # Exit node implementation
+│   ├── backend/         # Ruby API (Kirei)
+│   ├── wireguard/       # WireGuard VPN server
+│   ├── v2ray/           # V2Ray stealth server
+│   ├── bastion-ssh/     # SSH jump host
+│   └── nginx/           # Reverse proxy
+├── mobile-router/       # Mobile router implementation
+│   ├── backend/         # Ruby API (Kirei)
+│   ├── frontend/        # Web dashboard UI
+│   ├── config/          # Network configs
+│   └── scripts/         # Startup scripts
+└── docs/                # Documentation
+```
+
+## License
+
+[MIT License](LICENSE)
+
+## Contributing
+
+Contributions are welcome! Please read the implementation plan and issues before submitting PRs.
