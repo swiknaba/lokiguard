@@ -1,14 +1,27 @@
 # Mobile Router Backend
 
-The Kirei-based Ruby application serving the API for the dashboard.
+Ruby API for LokiGuard mobile router using the Kirei framework.
 
-## Responsibilities
-*   **System Control**: Helper to invoke `iptables`, `wg`, `v2ray` commands locally.
-*   **Status Reporting**: Provide current connection status, IP, and throughput stats.
-*   **Configuration**: Write to `wpa_supplicant.conf` or VPN config files.
-*   **API**: REST/JSON API consumed by the Frontend.
+## Endpoints
 
-## Stack
-*   **Language**: Ruby
-*   **Framework**: Kirei
-*   **Server**: Falcon / Puma (TBD)
+- `GET /healthz` - Health check (returns 204)
+- `GET /api/status` - Current VPN and connection status
+- `POST /api/mode` - Switch VPN mode (fast/stealth)
+- `POST /api/reconnect` - Trigger VPN reconnect
+
+## Setup
+
+```bash
+# Scaffold the app (run once)
+bundle exec kirei new "MobileRouterApi"
+
+# Install dependencies
+bundle install
+
+# Run locally
+bundle exec puma -C config/puma.rb
+```
+
+## Docker
+
+The backend is included in the main mobile-router Docker image.

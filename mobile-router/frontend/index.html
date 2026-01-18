@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LokiGuard</title>
+    <meta name="description" content="LokiGuard Mobile Router Dashboard">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ LokiGuard</h1>
+            <p class="subtitle">Secure VPN Router</p>
+        </header>
+
+        <main>
+            <!-- Status Card -->
+            <section class="card status-card" id="status-section">
+                <h2>Connection Status</h2>
+                <div class="status-indicator" id="status-indicator">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Checking...</span>
+                </div>
+                <div class="status-details" id="status-details">
+                    <div class="detail-row">
+                        <span class="label">Mode:</span>
+                        <span class="value" id="vpn-mode">--</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Exit Node:</span>
+                        <span class="value" id="exit-node">--</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Public IP:</span>
+                        <span class="value" id="public-ip">--</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Connected Devices:</span>
+                        <span class="value" id="device-count">--</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Mode Selection -->
+            <section class="card">
+                <h2>VPN Mode</h2>
+                <div class="mode-buttons">
+                    <button class="btn btn-mode" id="btn-fast" onclick="switchMode('fast')">
+                        ⚡ Fast
+                        <span class="mode-desc">WireGuard - Best speed</span>
+                    </button>
+                    <button class="btn btn-mode" id="btn-stealth" onclick="switchMode('stealth')">
+                        🥷 Stealth
+                        <span class="mode-desc">V2Ray - Evades blocking</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Actions -->
+            <section class="card">
+                <h2>Actions</h2>
+                <div class="action-buttons">
+                    <button class="btn btn-action" onclick="reconnect()">
+                        🔄 Reconnect
+                    </button>
+                </div>
+            </section>
+
+            <!-- Portal Mode Alert (hidden by default) -->
+            <section class="card alert-card" id="portal-alert" style="display: none;">
+                <h2>🏨 Hotel Login Required</h2>
+                <p>The hotel WiFi requires you to log in before internet access is available.</p>
+                <p><strong>Your traffic is NOT protected in Portal Mode!</strong></p>
+                <ol>
+                    <li>Open a new browser tab</li>
+                    <li>Go to <a href="http://neverssl.com" target="_blank">http://neverssl.com</a></li>
+                    <li>Complete the hotel's login page</li>
+                    <li>Return here and click the button below</li>
+                </ol>
+                <button class="btn btn-primary" onclick="verifyPortalLogin()">
+                    ✓ I've completed the hotel login
+                </button>
+            </section>
+        </main>
+
+        <footer>
+            <p>LokiGuard v1.0 | <span id="uptime">--</span></p>
+        </footer>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>

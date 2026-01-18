@@ -1,0 +1,35 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Kirei::Routing
+  Router.add_routes(
+    [
+      # Health checks
+      Route.new(
+        verb: Verb::GET,
+        path: "/livez",
+        controller: Controllers::Health,
+        action: "livez",
+      ),
+      Route.new(
+        verb: Verb::GET,
+        path: "/healthz",
+        controller: Controllers::Health,
+        action: "healthz",
+      ),
+      # Node information
+      Route.new(
+        verb: Verb::GET,
+        path: "/public-key",
+        controller: Controllers::Node,
+        action: "public_key",
+      ),
+      Route.new(
+        verb: Verb::GET,
+        path: "/node-info",
+        controller: Controllers::Node,
+        action: "info",
+      ),
+    ],
+  )
+end

@@ -1,0 +1,176 @@
+// LokiGuard Dashboard JavaScript
+
+const API_BASE = '';
+
+// State
+let currentMode = null;
+let isConnected = false;
+
+// =============================================================================
+// Status Updates
+// =============================================================================
+
+async function fetchStatus() {
+    try {
+        const response = await fetch(`${API_BASE}/api/status`);
+        if (!response.ok) throw new Error('Status fetch failed');
+        
+        const data = await response.json();
+        updateDashboard(data);
+    } catch (error) {
+        console.error('Failed to fetch status:', error);
+        updateDashboard({
+            connected: false,
+            status: 'disconnected',
+            vpn_mode: null,
+            exit_node: null,
+            public_ip: null,
+            device_count: 0,
+            portal_required: false
+        });
+    }
+}
+
+function updateDashboard(data) {
+    // Update status indicator
+    const indicator = document.getElementById('status-indicator');
+    const dot = indicator.querySelector('.status-dot');
+    const text = indicator.querySelector('.status-text');
+    
+    // Remove all status classes
+    dot.classList.remove('connected', 'connecting', 'disconnected', 'portal');
+    
+    if (data.portal_required) {
+        dot.classList.add('portal');
+        text.textContent = 'Portal Mode';
+        document.getElementById('portal-alert').style.display = 'block';
+    } else if (data.connected) {
+        dot.classList.add('connected');
+        text.textContent = 'Connected';
+        document.getElementById('portal-alert').style.display = 'none';
+    } else if (data.status === 'connecting') {
+        dot.classList.add('connecting');
+        text.textContent = 'Connecting...';
+        document.getElementById('portal-alert').style.display = 'none';
+    } else {
+        dot.classList.add('disconnected');
+        text.textContent = 'Disconnected';
+        document.getElementById('portal-alert').style.display = 'none';
+    }
+    
+    // Update details
+    document.getElementById('vpn-mode').textContent = 
+        data.vpn_mode === 'fast' ? '⚡ Fast (WireGuard)' :
+        data.vpn_mode === 'stealth' ? '🥷 Stealth (V2Ray)' : '--';
+    
+    document.getElementById('exit-node').textContent = 
+        data.exit_node?.name || '--';
+    
+    document.getElementById('public-ip').textContent = 
+        data.public_ip || '--';
+    
+    document.getElementById('device-count').textContent = 
+        data.device_count?.toString() || '0';
+    
+    // Update uptime
+    if (data.uptime_seconds) {
+        const hours = Math.floor(data.uptime_seconds / 3600);
+        const minutes = Math.floor((data.uptime_seconds % 3600) / 60);
+        document.getElementById('uptime').textContent = 
+            `Uptime: ${hours}h ${minutes}m`;
+    }
+    
+    // Update mode buttons
+    currentMode = data.vpn_mode;
+    updateModeButtons();
+}
+
+function updateModeButtons() {
+    const btnFast = document.getElementById('btn-fast');
+    const btnStealth = document.getElementById('btn-stealth');
+    
+    btnFast.classList.toggle('active', currentMode === 'fast');
+    btnStealth.classList.toggle('active', currentMode === 'stealth');
+}
+
+// =============================================================================
+// Actions
+// =============================================================================
+
+async function switchMode(mode) {
+    if (mode === currentMode) return;
+    
+    try {
+        const response = await fetch(`${API_BASE}/api/mode`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode })
+        });
+        
+        if (!response.ok) throw new Error('Mode switch failed');
+        
+        // Immediately update UI
+        currentMode = mode;
+        updateModeButtons();
+        
+        // Refresh status after a delay
+        setTimeout(fetchStatus, 2000);
+    } catch (error) {
+        console.error('Failed to switch mode:', error);
+        alert('Failed to switch mode. Please try again.');
+    }
+}
+
+async function reconnect() {
+    try {
+        const response = await fetch(`${API_BASE}/api/reconnect`, {
+            method: 'POST'
+        });
+        
+        if (!response.ok) throw new Error('Reconnect failed');
+        
+        // Show connecting state
+        const dot = document.querySelector('.status-dot');
+        dot.classList.remove('connected', 'disconnected');
+        dot.classList.add('connecting');
+        document.querySelector('.status-text').textContent = 'Reconnecting...';
+        
+        // Refresh status after delay
+        setTimeout(fetchStatus, 5000);
+    } catch (error) {
+        console.error('Failed to reconnect:', error);
+        alert('Failed to reconnect. Please try again.');
+    }
+}
+
+async function verifyPortalLogin() {
+    try {
+        const response = await fetch(`${API_BASE}/api/portal/verify`, {
+            method: 'POST'
+        });
+        
+        if (!response.ok) throw new Error('Verification failed');
+        
+        const data = await response.json();
+        
+        if (data.status === 'vpn_enabled') {
+            document.getElementById('portal-alert').style.display = 'none';
+            fetchStatus();
+        } else {
+            alert('Internet still not available. Please complete the hotel login and try again.');
+        }
+    } catch (error) {
+        console.error('Portal verification failed:', error);
+        alert('Verification failed. Please try again.');
+    }
+}
+
+// =============================================================================
+// Initialize
+// =============================================================================
+
+// Initial fetch
+fetchStatus();
+
+// Poll every 5 seconds
+setInterval(fetchStatus, 5000);

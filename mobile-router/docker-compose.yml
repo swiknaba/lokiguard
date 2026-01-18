@@ -1,0 +1,75 @@
+version: "3.8"
+
+# LokiGuard Mobile Router
+# Single monolithic container with all services
+
+networks:
+  lokiguard:
+    driver: bridge
+
+volumes:
+  lokiguard-data:
+
+services:
+  # =============================================================================
+  # LokiGuard Mobile Router
+  # All-in-one container: networking, VPN clients, web dashboard
+  # =============================================================================
+  lokiguard-router:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    image: lokiguard/mobile-router:${GIT_SHA:-latest}
+    container_name: lokiguard-router
+    restart: always
+    # Privileged mode required for network configuration
+    privileged: true
+    # network_mode: host
+    ports:
+      - "8081:8081"
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    #sysctls:
+    #  - net.ipv4.ip_forward=1
+    #  - net.ipv4.conf.all.src_valid_mark=1
+    environment:
+      # WiFi Hotspot
+      - WIFI_SSID=${WIFI_SSID:-LokiGuard-WiFi}
+      - WIFI_PASSWORD=${WIFI_PASSWORD:-change-me-to-a-strong-password}
+      - WIFI_CHANNEL=${WIFI_CHANNEL:-6}
+      # Dashboard
+      - DASHBOARD_PORT=${DASHBOARD_PORT:-8081}
+      - PORT=${DASHBOARD_PORT:-8081}
+      - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD:-admin123}
+      - RACK_ENV=production
+      # Exit Nodes
+      - EXIT_NODES=${EXIT_NODES:-}
+      - DEFAULT_MODE=${DEFAULT_MODE:-fast}
+      # Network
+      - LAN_SUBNET=${LAN_SUBNET:-192.168.4.0/24}
+      - LAN_GATEWAY=${LAN_GATEWAY:-192.168.4.1}
+      - DHCP_RANGE_START=${DHCP_RANGE_START:-192.168.4.10}
+      - DHCP_RANGE_END=${DHCP_RANGE_END:-192.168.4.100}
+      - DNS_SERVER=${DNS_SERVER:-1.1.1.1}
+      # WireGuard
+      - WIREGUARD_CLIENT_IP=${WIREGUARD_CLIENT_IP:-10.66.66.2}
+      # Health checks
+      - HEALTH_CHECK_INTERVAL=${HEALTH_CHECK_INTERVAL:-30}
+      - HEALTH_CHECK_FAILURES=${HEALTH_CHECK_FAILURES:-3}
+      # Logging
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - lokiguard-data:/data
+      # Access to host network interfaces (for WiFi)
+      # - /sys/class/net:/sys/class/net:ro
+      # Temperature sensor access (Raspberry Pi)
+      # - /sys/class/thermal:/sys/class/thermal:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s

@@ -1,0 +1,15 @@
+source "https://rubygems.org"
+
+ruby "4.0.1"
+
+gem "kirei"
+gem "puma"
+
+gem "irb" # Required by YARD for Ruby 4.0+
+gem "sorbet"
+gem "spoom"
+gem "tapioca"
+
+gem "logger" # for Ruby 2.5+
+
+gem "tzinfo-data"
