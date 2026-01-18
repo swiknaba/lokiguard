@@ -22,6 +22,7 @@ services:
     build:
       context: ./wireguard
       dockerfile: Dockerfile
+    image: lokiguard/exit-node-wireguard:${GIT_SHA:-latest}
     container_name: lokiguard-wireguard
     restart: always
     cap_add:
@@ -55,6 +56,7 @@ services:
     build:
       context: ./v2ray
       dockerfile: Dockerfile
+    image: lokiguard/exit-node-v2ray:${GIT_SHA:-latest}
     container_name: lokiguard-v2ray
     restart: always
     environment:
@@ -83,6 +85,7 @@ services:
     build:
       context: ./bastion-ssh
       dockerfile: Dockerfile
+    image: lokiguard/exit-node-bastion:${GIT_SHA:-latest}
     container_name: lokiguard-bastion
     restart: always
     environment:
@@ -110,6 +113,7 @@ services:
       dockerfile: Dockerfile
       args:
         GIT_SHA: ${GIT_SHA:-unknown}
+    image: lokiguard/exit-node-api:${GIT_SHA:-latest}
     container_name: lokiguard-api
     restart: always
     environment:

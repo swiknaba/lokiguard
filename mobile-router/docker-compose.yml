@@ -21,6 +21,7 @@ services:
       dockerfile: Dockerfile
       args:
         GIT_SHA: ${GIT_SHA:-unknown}
+    image: lokiguard/mobile-router:${GIT_SHA:-latest}
     container_name: lokiguard-router
     restart: always
     # Privileged mode required for network configuration
