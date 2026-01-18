@@ -16,11 +16,18 @@ mkdir -p /var/run/lokiguard /var/log/lokiguard "${CONFIG_DIR}"
 # =============================================================================
 echo "[1/6] Configuring network interfaces..."
 
-# Set up wlan1 (hotspot interface) with static IP
-ip addr add "${LAN_GATEWAY}/24" dev wlan1 2>/dev/null || true
-ip link set wlan1 up
-
-echo "  - wlan1: ${LAN_GATEWAY}"
+# Check if running in simulation/dev mode (no hardware interfaces)
+if ip link show wlan1 >/dev/null 2>&1; then
+    # Set up wlan1 (hotspot interface) with static IP
+    ip addr add "${LAN_GATEWAY}/24" dev wlan1 2>/dev/null || true
+    ip link set wlan1 up
+    echo "  - wlan1: ${LAN_GATEWAY}"
+    HAS_WLAN1=true
+else
+    echo "  - WARNING: wlan1 interface not found. WiFi hotspot will NOT be started."
+    echo "  - This is expected in a container environment without hardware pass-through."
+    HAS_WLAN1=false
+fi
 
 # =============================================================================
 # Step 2: Generate hostapd config from template
@@ -47,13 +54,16 @@ echo "  - DNS: ${DNS_SERVER}"
 # =============================================================================
 echo "[4/6] Starting network services..."
 
-# Start dnsmasq
-dnsmasq --conf-file=/etc/dnsmasq.conf
-echo "  - dnsmasq started"
-
-# Start hostapd
-hostapd -B /etc/hostapd/hostapd.conf
-echo "  - hostapd started (WiFi: ${WIFI_SSID})"
+# Start dnsmasq (only if we have an interface to bind to, or maybe just try anyway but it acts as local DNS)
+if [ "$HAS_WLAN1" = true ]; then
+    dnsmasq --conf-file=/etc/dnsmasq.conf
+    echo "  - dnsmasq started"
+    
+    hostapd -B /etc/hostapd/hostapd.conf
+    echo "  - hostapd started (WiFi: ${WIFI_SSID})"
+else
+    echo "  - Skipping dnsmasq and hostapd (no hardware interface)"
+fi
 
 # =============================================================================
 # Step 5: Configure iptables (basic NAT, kill switch comes later)
@@ -69,12 +79,15 @@ iptables -P INPUT ACCEPT
 iptables -P FORWARD ACCEPT
 iptables -P OUTPUT ACCEPT
 
-# Enable NAT from wlan1 to wlan0 (will be restricted when VPN starts)
-iptables -t nat -A POSTROUTING -o wlan0 -j MASQUERADE
-iptables -A FORWARD -i wlan1 -o wlan0 -j ACCEPT
-iptables -A FORWARD -i wlan0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACCEPT
-
-echo "  - NAT enabled"
+if ip link show wlan0 >/dev/null 2>&1 && [ "$HAS_WLAN1" = true ]; then
+    # Enable NAT from wlan1 to wlan0 (will be restricted when VPN starts)
+    iptables -t nat -A POSTROUTING -o wlan0 -j MASQUERADE
+    iptables -A FORWARD -i wlan1 -o wlan0 -j ACCEPT
+    iptables -A FORWARD -i wlan0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACCEPT
+    echo "  - NAT enabled"
+else
+    echo "  - Skipping NAT configuration (interfaces missing)"
+fi
 
 # =============================================================================
 # Step 6: Start web dashboard
@@ -84,12 +97,18 @@ echo "[6/6] Starting web dashboard..."
 cd /app
 
 # Check if Kirei app is present
-if [ -f "config.ru" ]; then
-    echo "  - Starting Puma on ${LAN_GATEWAY}:${DASHBOARD_PORT}"
-    bundle exec puma -b "tcp://${LAN_GATEWAY}:${DASHBOARD_PORT}" -e production &
+if [ -f "config/puma.rb" ]; then
+    echo "  - Starting Puma using config/puma.rb"
+    # We bind to 0.0.0.0 since we might not have the LAN IP
+    bundle exec puma -C config/puma.rb &
+elif [ -f "config.ru" ]; then
+     echo "  - Starting Puma on 0.0.0.0:${DASHBOARD_PORT}"
+     bundle exec puma -b "tcp://0.0.0.0:${DASHBOARD_PORT}" -e production &
 else
     echo "  - WARNING: No backend application found"
     echo "  - Run 'bundle exec kirei new MobileRouterApi' to scaffold"
+    # Start a dummy server so container stays alive for debugging
+    python3 -m http.server "${DASHBOARD_PORT}" &
 fi
 
 # =============================================================================
@@ -97,8 +116,12 @@ fi
 # =============================================================================
 echo "========================================"
 echo "  LokiGuard Mobile Router Ready!"
-echo "  Dashboard: http://${LAN_GATEWAY}:${DASHBOARD_PORT}"
-echo "  WiFi: ${WIFI_SSID}"
+echo "  Dashboard: http://localhost:${DASHBOARD_PORT}"
+if [ "$HAS_WLAN1" = true ]; then
+    echo "  WiFi: ${WIFI_SSID}"
+else
+    echo "  WiFi: Disabled (Simulation Mode)"
+fi
 echo "========================================"
 
 # Save status
@@ -107,14 +130,16 @@ echo "running" > /var/run/lokiguard/status
 # Monitor processes and keep container alive
 while true; do
     # Check if critical processes are running
-    if ! pgrep hostapd > /dev/null; then
-        echo "WARNING: hostapd died, restarting..."
-        hostapd -B /etc/hostapd/hostapd.conf
-    fi
-    
-    if ! pgrep dnsmasq > /dev/null; then
-        echo "WARNING: dnsmasq died, restarting..."
-        dnsmasq --conf-file=/etc/dnsmasq.conf
+    if [ "$HAS_WLAN1" = true ]; then
+        if ! pgrep hostapd > /dev/null; then
+            echo "WARNING: hostapd died, restarting..."
+            hostapd -B /etc/hostapd/hostapd.conf
+        fi
+        
+        if ! pgrep dnsmasq > /dev/null; then
+            echo "WARNING: dnsmasq died, restarting..."
+            dnsmasq --conf-file=/etc/dnsmasq.conf
+        fi
     fi
     
     sleep 30

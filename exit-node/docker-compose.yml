@@ -88,7 +88,7 @@ services:
     environment:
       - SSH_PORT=${SSH_PORT:-2222}
     volumes:
-      - ./bastion-ssh/authorized_keys:/home/lokiguard/.ssh/authorized_keys:ro
+      - ./bastion-ssh/authorized_keys:/home/lokiguard/.ssh/authorized_keys
     ports:
       - "${SSH_PORT:-2222}:2222/tcp"
     networks:

@@ -7,6 +7,7 @@ LABEL description="LokiGuard Mobile Router - All-in-one VPN travel router"
 RUN apk add --no-cache \
     # Build tools for Ruby gems
     build-base \
+    postgresql-dev \
     # Network tools
     hostapd \
     dnsmasq \
@@ -26,7 +27,7 @@ RUN apk add --no-cache \
     procps \
     # Cron for scheduled tasks
     dcron \
-    && mkdir -p /app /data /var/run/lokiguard /var/log/lokiguard /opt/lokiguard/scripts
+    && mkdir -p /app/tmp/pids /data /var/run/lokiguard /var/log/lokiguard /opt/lokiguard/scripts
 
 WORKDIR /app
 
@@ -42,7 +43,10 @@ RUN chmod +x /opt/lokiguard/scripts/*.sh
 COPY backend/ /app/
 
 # Install Ruby gems (if Gemfile exists)
-RUN if [ -f Gemfile ]; then bundle install --without development test; fi
+RUN if [ -f Gemfile ]; then \
+      bundle config set --local without 'development test' && \
+      bundle install; \
+    fi
 
 # Copy frontend
 COPY frontend/ /app/public/
