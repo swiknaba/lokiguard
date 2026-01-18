@@ -4,7 +4,9 @@
 class NodeInfo
   extend T::Sig
 
-  sig { returns(Kirei::Services::Result[T::Hash[Symbol, T.untyped]]) }
+  ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
+
+  sig { returns(ResultType) }
   def self.call
     name = ENV.fetch("NODE_NAME", "exit-node")
     location = ENV.fetch("NODE_LOCATION", "localhost")

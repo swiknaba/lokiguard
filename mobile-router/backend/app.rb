@@ -28,7 +28,7 @@ end
 APP_LOADER.setup
 
 # Fifth: load configs
-Dir[File.join(__dir__, "config", "**", "*.rb")].each do |cnf|
+Dir[File.join(__dir__, "config", "**", "*.rb")].sort.each do |cnf|
   next if cnf.split("/").include?("initializers")
   next if cnf.end_with?("puma.rb") # Puma config uses DSL only available when loaded by Puma
 

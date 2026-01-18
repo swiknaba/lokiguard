@@ -8,6 +8,7 @@ RUN apk add --no-cache \
     # Build tools for Ruby gems
     build-base \
     postgresql-dev \
+    yaml-dev \
     # Network tools
     hostapd \
     dnsmasq \

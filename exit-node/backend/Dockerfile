@@ -7,6 +7,7 @@ LABEL description="API Controller for LokiGuard Exit Node"
 RUN apk add --no-cache \
     build-base \
     postgresql-dev \
+    yaml-dev \
     curl \
     && mkdir -p /app/tmp/pids /data
 
