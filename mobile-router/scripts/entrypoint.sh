@@ -1,0 +1,121 @@
+#!/bin/bash
+set -e
+
+echo "========================================"
+echo "  LokiGuard Mobile Router Starting"
+echo "========================================"
+
+CONFIG_DIR="/data"
+SCRIPTS_DIR="/opt/lokiguard/scripts"
+
+# Create directories
+mkdir -p /var/run/lokiguard /var/log/lokiguard "${CONFIG_DIR}"
+
+# =============================================================================
+# Step 1: Configure network interfaces
+# =============================================================================
+echo "[1/6] Configuring network interfaces..."
+
+# Set up wlan1 (hotspot interface) with static IP
+ip addr add "${LAN_GATEWAY}/24" dev wlan1 2>/dev/null || true
+ip link set wlan1 up
+
+echo "  - wlan1: ${LAN_GATEWAY}"
+
+# =============================================================================
+# Step 2: Generate hostapd config from template
+# =============================================================================
+echo "[2/6] Configuring WiFi hotspot..."
+
+envsubst < /etc/hostapd/hostapd.conf.template > /etc/hostapd/hostapd.conf
+
+echo "  - SSID: ${WIFI_SSID}"
+echo "  - Channel: ${WIFI_CHANNEL}"
+
+# =============================================================================
+# Step 3: Generate dnsmasq config from template
+# =============================================================================
+echo "[3/6] Configuring DHCP/DNS..."
+
+envsubst < /etc/dnsmasq.conf.template > /etc/dnsmasq.conf
+
+echo "  - DHCP range: ${DHCP_RANGE_START} - ${DHCP_RANGE_END}"
+echo "  - DNS: ${DNS_SERVER}"
+
+# =============================================================================
+# Step 4: Start network services
+# =============================================================================
+echo "[4/6] Starting network services..."
+
+# Start dnsmasq
+dnsmasq --conf-file=/etc/dnsmasq.conf
+echo "  - dnsmasq started"
+
+# Start hostapd
+hostapd -B /etc/hostapd/hostapd.conf
+echo "  - hostapd started (WiFi: ${WIFI_SSID})"
+
+# =============================================================================
+# Step 5: Configure iptables (basic NAT, kill switch comes later)
+# =============================================================================
+echo "[5/6] Configuring firewall..."
+
+# Flush existing rules
+iptables -F
+iptables -t nat -F
+
+# Default policies (permissive until VPN connects)
+iptables -P INPUT ACCEPT
+iptables -P FORWARD ACCEPT
+iptables -P OUTPUT ACCEPT
+
+# Enable NAT from wlan1 to wlan0 (will be restricted when VPN starts)
+iptables -t nat -A POSTROUTING -o wlan0 -j MASQUERADE
+iptables -A FORWARD -i wlan1 -o wlan0 -j ACCEPT
+iptables -A FORWARD -i wlan0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACCEPT
+
+echo "  - NAT enabled"
+
+# =============================================================================
+# Step 6: Start web dashboard
+# =============================================================================
+echo "[6/6] Starting web dashboard..."
+
+cd /app
+
+# Check if Kirei app is present
+if [ -f "config.ru" ]; then
+    echo "  - Starting Puma on ${LAN_GATEWAY}:${DASHBOARD_PORT}"
+    bundle exec puma -b "tcp://${LAN_GATEWAY}:${DASHBOARD_PORT}" -e production &
+else
+    echo "  - WARNING: No backend application found"
+    echo "  - Run 'bundle exec kirei new MobileRouterApi' to scaffold"
+fi
+
+# =============================================================================
+# Keep container running
+# =============================================================================
+echo "========================================"
+echo "  LokiGuard Mobile Router Ready!"
+echo "  Dashboard: http://${LAN_GATEWAY}:${DASHBOARD_PORT}"
+echo "  WiFi: ${WIFI_SSID}"
+echo "========================================"
+
+# Save status
+echo "running" > /var/run/lokiguard/status
+
+# Monitor processes and keep container alive
+while true; do
+    # Check if critical processes are running
+    if ! pgrep hostapd > /dev/null; then
+        echo "WARNING: hostapd died, restarting..."
+        hostapd -B /etc/hostapd/hostapd.conf
+    fi
+    
+    if ! pgrep dnsmasq > /dev/null; then
+        echo "WARNING: dnsmasq died, restarting..."
+        dnsmasq --conf-file=/etc/dnsmasq.conf
+    fi
+    
+    sleep 30
+done
