@@ -6,11 +6,56 @@ A dual-WiFi portable Raspberry Pi router that creates secure tunnels through sel
 
 **User Experience**: Connect to hotel WiFi via cable or WiFi, then broadcast a secure WiFi network that tunnels all traffic through your own exit nodes.
 
+## Goals & Non-Goals
+
+### Goals
+- **Secure all client traffic** on untrusted WiFi (hotels, airports, cafés)
+- **Resist censorship** and VPN blocking with stealth protocols
+- **Require no VPN apps** on client devices - connect to WiFi and go
+- **Usable by families** and non-technical users
+- **Support redundancy** and high availability with automatic failover
+- **Fully containerized** and reproducible deployments
+- **One-command recovery** - assume users will reboot instead of debug
+
+### Non-Goals
+- Compete with mass-market consumer VPNs (NordVPN, ExpressVPN, etc.)
+- Hide usage from state-level adversaries with physical access
+- Provide anonymity beyond normal VPN threat models
+- Support complex multi-tenant configurations
+
+## Design Principles
+
+### Engineering Priorities
+1. **Stability over cleverness** - simple, reliable code beats clever optimizations
+2. **Safe defaults everywhere** - secure by default, no configuration needed
+3. **One-command recovery** - `docker-compose restart` fixes most issues
+4. **Clear observability** - status, logs, and metrics easily accessible
+
+### Product Priorities
+- Make "secure by default" invisible to users
+- Reduce configuration to **choices, not settings**
+- Assume users will reboot instead of debug
+- Design for hostile networks from day one
+
+## Target Users
+
+### Primary Users
+- **Privacy-conscious professionals** traveling frequently
+- **Digital nomads and travelers** working from hotels/cafés
+- **Expats in censored/surveilled regions** (e.g., working abroad in China, Russia)
+- **Families wanting "safe WiFi everywhere"** - parents protecting family devices
+- **Raspberry Pi / self-hosting enthusiasts** who want control
+
+### Market Reality
+- Niche but highly motivated users
+- Estimated realistic reach: ~70k–350k globally
+- Users value: Control, Reliability, Simplicity over flashy features
+
 ## Architecture Overview
 
 ### Components
-1. **Exit Nodes** (Home + Cloud VPS): Run WireGuard server, V2Ray server, and API endpoints
-2. **Mobile Router** (Raspberry Pi): Single container with hotspot, VPN clients, web dashboard, and routing logic
+1. **Exit Nodes** (Home + Cloud VPS): Run 4 containers - WireGuard server, V2Ray server, SSH bastion, and API controller
+2. **Mobile Router** (Raspberry Pi): Single monolithic container with hotspot, VPN clients, web dashboard, and routing logic
 
 ### Technology Stack
 - **OS**: Alpine Linux (all nodes)
@@ -35,22 +80,28 @@ A dual-WiFi portable Raspberry Pi router that creates secure tunnels through sel
 
 ## Exit Node Implementation
 
-### Services (Docker Compose)
+### Services (4 Docker Containers)
 ```yaml
 # docker-compose.yml for exit nodes
 services:
   wireguard-server:
     # WireGuard VPN server on port 51820/udp
+    # High-speed, low-latency Layer 3 routing
 
   v2ray-server:
-    # VMess server on port 443/tcp (TLS) and 8443/udp
+    # VMess server on port 443/tcp (TLS) and 8443/udp (mKCP)
+    # Stealth mode: TLS/WebSocket/QUIC capable
+    # Censorship-resistant with obfuscation
+
+  bastion-ssh:
+    # SSH jump host for secure management
+    # Key-based auth only, non-default port (2222)
+    # Used for emergency access and maintenance
 
   api-controller:
-    # Ruby API for health checks, key exchange
+    # Ruby API for health checks, key exchange, metrics
     # Endpoints: /healthz, /public-key, /node-info
-
-  nginx:
-    # Reverse proxy for HTTPS termination
+    # Optional nginx reverse proxy for HTTPS termination
 ```
 
 ### Key Features
@@ -239,3 +290,58 @@ WIFI_PASSWORD=change-me-to-a-strong-password
 DASHBOARD_PASSWORD=admin123
 EXIT_NODES=https://home.example.com,https://cloud.example.com
 ```
+
+## Open Questions (Decisions Needed)
+
+### Architecture & Infrastructure
+1. **Home Network**: Static IP vs Dynamic IP with DDNS service? (Affects home exit node reliability)
+2. **WireGuard Topology**: Point-to-point (hotspot → each exit node) vs mesh (exit nodes can talk to each other)?
+3. **V2Ray Transport**: WebSocket+TLS (port 443) vs gRPC vs QUIC? (Detectability/performance tradeoffs)
+4. **DNS Choice**: Cloudflare (1.1.1.1), Quad9 (9.9.9.9), or full DNS-over-HTTPS via cloudflared?
+
+### Security & Operations
+5. **Secrets Management**: Manual setup? Ansible? Shared git-crypt repo for configs?
+6. **Update Strategy**: Manual Docker image pulls? Watchtower auto-updates? Scheduled maintenance windows?
+7. **Monitoring/Alerting**: Push notifications for tunnel failures? Where? (Telegram, Email, local LED only?)
+
+### UX & Web Dashboard
+8. **Dashboard Auth**: Password-protected or open since local-only? (Consider malicious SSID connections)
+9. **Dashboard Capabilities**: Status only? Change exit nodes? Change WiFi creds? Reboot? Full config editing?
+10. **Physical Interface**: OLED display or LED indicators? What info to show?
+
+### Hardware
+11. **Raspberry Pi Model**: Pi 4 (2GB/4GB/8GB RAM?) vs Pi 5?
+12. **WiFi Adapters**: Specific chipset recommendations for reliable hostapd AP mode?
+13. **Power Considerations**: Battery pack (needs watchdog/shutdown logic) vs always plugged in?
+14. **Client Network Ranges**: Same subnet for all clients, or separate per mode (e.g., 192.168.50.x for Fast, 192.168.51.x for Stealth)?
+
+## Hardware Recommendations
+
+### Raspberry Pi
+- **Recommended**: Raspberry Pi 4 (4GB RAM) or Raspberry Pi 5
+- **Minimum**: Raspberry Pi 4 (2GB RAM)
+- **Storage**: High-endurance microSD card (32GB+) or USB SSD
+
+### WiFi Adapters (for dual-WiFi)
+- Must support **AP mode** (hostapd) and **client mode** (wpa_supplicant)
+- Recommended chipsets: **RTL8812AU**, **MT7612U** (5GHz + 2.4GHz)
+- Avoid Realtek RTL8188 (driver issues with AP mode)
+
+### Power
+- **Travel**: 10,000+ mAh power bank with USB-C PD
+- **Stationary**: Official Raspberry Pi power supply
+
+## Long-Term Extensions
+
+### Future Enhancements
+- **Prebuilt SD Card Images**: Flash and go, no Docker knowledge needed
+- **Hosted Config Generator**: Web UI to generate configuration files
+- **Optional Paid Managed Exit Nodes**: For users who don't want to self-host
+- **Enterprise/Journalist Edition**: Enhanced security features, panic button, tamper detection
+- **Multi-device Mesh**: Multiple mobile routers sharing exit node pool
+- **CDN Fronting**: Route V2Ray through Cloudflare/Azure for additional obfuscation
+
+### Panic Endpoint (Optional Security Feature)
+- Instantly disable WiFi + VPN with single button/endpoint
+- Clear sensitive keys from memory
+- Useful for high-risk situations

@@ -1,14 +1,15 @@
 # Exit Node Docker Compose Setup
 
 ## Description
-Create Docker Compose configuration for exit nodes with WireGuard server, V2Ray server, API controller, and nginx reverse proxy.
+Create Docker Compose configuration for exit nodes with 4 containers: WireGuard server, V2Ray server, SSH bastion, and API controller.
 
 ## Acceptance Criteria
 - [ ] Create `docker-compose.yml` for exit nodes
 - [ ] Configure WireGuard server container on port 51820/udp
-- [ ] Configure V2Ray server container with VMess on ports 443/tcp and 8443/udp
-- [ ] Set up nginx reverse proxy for HTTPS termination
+- [ ] Configure V2Ray server container with VMess on ports 443/tcp and 8443/udp (mKCP)
+- [ ] Configure SSH bastion container on port 2222/tcp (see #017 for details)
 - [ ] Create Ruby API controller service with health endpoints
+- [ ] Optional nginx reverse proxy for HTTPS termination of API
 - [ ] All containers configured with `restart: always`
 - [ ] Proper networking between containers
 - [ ] Volume mounts for persistent configuration
@@ -20,31 +21,36 @@ Create Docker Compose configuration for exit nodes with WireGuard server, V2Ray 
 - Expose port 51820/udp
 - Generate server keys on first run
 - Persistent config volume
+- High-speed, low-latency Layer 3 routing
 
 ### V2Ray Server
 - Support VMess protocol
-- TLS termination (port 443)
-- UDP support (port 8443)
+- TLS/WebSocket termination (port 443) - looks like HTTPS traffic
+- mKCP over UDP (port 8443) - looks like game/video traffic
 - Auto-generate UUID on first run
+- Censorship-resistant obfuscation options
+
+### SSH Bastion (Details in #017)
+- Hardened SSH server on non-default port (2222)
+- Key-based authentication only
+- Used for emergency access and maintenance
+- Fail2ban protection
 
 ### API Controller (Ruby)
 - Kirei framework
 - Endpoints: `/healthz`, `/public-key`, `/node-info`
 - Alpine Ruby base image
 - Environment variable configuration
-
-### Nginx
-- Reverse proxy for API controller
-- HTTPS termination
-- Let's Encrypt certificate support (future)
+- Optional: nginx reverse proxy for HTTPS
 
 ## Files to Create
 - `exit-node/docker-compose.yml`
-- `exit-node/nginx/nginx.conf`
 - `exit-node/wireguard/Dockerfile`
 - `exit-node/v2ray/Dockerfile`
+- `exit-node/bastion-ssh/Dockerfile` (see #017)
 - `exit-node/api-controller/Gemfile`
 - `exit-node/api-controller/app.rb` (basic structure)
+- `exit-node/nginx/nginx.conf` (optional)
 
 ## Dependencies
 - Issue #001 (Project Structure Setup)

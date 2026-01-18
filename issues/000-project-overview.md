@@ -21,19 +21,25 @@ LokiGuard is a portable Raspberry Pi-based VPN router that creates secure tunnel
 - Ruby API endpoints with health checks
 - Web dashboard for configuration
 
-### Phase 2: VPN Integration (Issues #006-#008)
-**Goal**: Implement VPN protocols and routing
+### Phase 2: VPN Integration (Issues #006-#008, #016, #017, #019)
+**Goal**: Implement VPN protocols, routing, and supporting infrastructure
 
 **Issues**:
 - #006: WireGuard Client/Server Configuration
 - #007: V2Ray/VMess Stealth VPN Setup
 - #008: Traffic Routing System
+- #016: Automated Integration Testing System
+- #017: SSH Bastion Jump Host Setup
+- #019: Dynamic DNS (DDNS) Support
 
 **Deliverables**:
 - Working WireGuard tunnels
 - V2Ray stealth protocol implementation
 - Intelligent traffic routing between modes
 - Multiple exit node support
+- Automated testing pipeline
+- Secure SSH access to exit nodes
+- DDNS for dynamic IP home nodes
 
 ### Phase 3: User Experience (Issues #009-#012)
 **Goal**: Enhance user experience and reliability
@@ -50,18 +56,20 @@ LokiGuard is a portable Raspberry Pi-based VPN router that creates secure tunnel
 - Real-time web dashboard with WebSocket updates
 - Security hardening and kill switch protection
 
-### Phase 4: Polish & Reliability (Issues #013-#015)
+### Phase 4: Polish & Reliability (Issues #013-#015, #018)
 **Goal**: Production-ready features and optimizations
 
 **Issues**:
 - #013: Logging and Monitoring System
 - #014: Automatic Update System
 - #015: Performance Optimization and Hardware Support
+- #018: Emergency Panic Endpoint (Optional)
 
 **Deliverables**:
 - Comprehensive logging and metrics
 - Automatic container updates with rollback
 - Performance optimizations and LED/OLED support
+- Emergency shutdown capability for high-risk situations
 
 ## Issue Dependencies
 
@@ -71,7 +79,9 @@ LokiGuard is a portable Raspberry Pi-based VPN router that creates secure tunnel
 ├── #002 (Exit Node Docker)
 │   ├── #004 (Exit Node APIs)
 │   ├── #006 (WireGuard Setup)
-│   └── #007 (V2Ray Setup)
+│   ├── #007 (V2Ray Setup)
+│   ├── #017 (SSH Bastion) ← NEW
+│   └── #019 (DDNS Support) ← NEW
 ├── #003 (Mobile Router Docker)
 │   ├── #005 (Web Dashboard)
 │   ├── #008 (Traffic Routing) ← depends on #006, #007
@@ -81,14 +91,17 @@ LokiGuard is a portable Raspberry Pi-based VPN router that creates secure tunnel
 │   ├── #012 (Security) ← depends on #008
 │   ├── #013 (Logging) ← depends on #003, #005
 │   ├── #014 (Updates) ← depends on #003, #005, #013
-│   └── #015 (Performance) ← depends on #003, #005, #013
+│   ├── #015 (Performance) ← depends on #003, #005, #013
+│   └── #018 (Panic Endpoint) ← depends on #005, #012 (Optional)
+└── #016 (Integration Testing) ← depends on #002, #003, #006, #007
 ```
 
 ### Parallel Development Opportunities
-- **Exit Node work** (#002, #004, #006, #007) can be developed in parallel
+- **Exit Node work** (#002, #004, #006, #007, #017, #019) can be developed in parallel
 - **Mobile Router work** (#003, #005) can start after #001
 - **Phase 3 issues** (#009-#012) can be developed in parallel after Phase 2
-- **Phase 4 issues** (#013-#015) can be developed in parallel after Phase 1
+- **Phase 4 issues** (#013-#015, #018) can be developed in parallel after Phase 3
+- **Integration Testing** (#016) should be set up early to validate other work
 
 ## Technical Architecture
 
@@ -232,6 +245,8 @@ LokiGuard is a portable Raspberry Pi-based VPN router that creates secure tunnel
 - `hardening`: System security improvements
 - `kill-switch`: Kill switch functionality
 - `dns`: DNS configuration and leak prevention
+- `ddns`: Dynamic DNS support
+- `ssh`: SSH access and management
 - `user-experience`: UX improvements
 - `real-time`: Real-time features
 - `dashboard`: Web dashboard features
@@ -247,6 +262,35 @@ LokiGuard is a portable Raspberry Pi-based VPN router that creates secure tunnel
 - `raspberry-pi`: Raspberry Pi specific work
 - `led`: LED indicator features
 - `oled`: OLED display features
+- `testing`: Automated testing and CI/CD
+- `integration`: Integration testing
+- `ci-cd`: Continuous integration/deployment
+- `emergency`: Emergency features (panic button, etc.)
+- `optional`: Nice-to-have features, not required for v1.0
 - `phase-1`, `phase-2`, `phase-3`, `phase-4`: Development phases
+
+## Issue Summary
+
+| Issue | Title | Phase | Priority |
+|-------|-------|-------|----------|
+| #001 | Project Structure Setup | 1 | High |
+| #002 | Exit Node Docker Compose Setup | 1 | High |
+| #003 | Mobile Router Docker Compose Setup | 1 | High |
+| #004 | Exit Node API Endpoints | 1 | High |
+| #005 | Mobile Router Web Dashboard | 1 | High |
+| #006 | WireGuard Client/Server Configuration | 2 | High |
+| #007 | V2Ray/VMess Stealth VPN Setup | 2 | High |
+| #008 | Traffic Routing System | 2 | High |
+| #009 | Captive Portal Proxy Implementation | 3 | Medium |
+| #010 | Auto-Failover and Health Check System | 3 | High |
+| #011 | Enhanced Status Dashboard with Real-Time Updates | 3 | Medium |
+| #012 | Security Hardening and Kill Switch Implementation | 3 | High |
+| #013 | Logging and Monitoring System | 4 | Medium |
+| #014 | Automatic Update System | 4 | Medium |
+| #015 | Performance Optimization and Hardware Support | 4 | Low |
+| #016 | Automated Integration Testing System | 2 | High |
+| #017 | SSH Bastion Jump Host Setup | 2 | Medium |
+| #018 | Emergency Panic Endpoint Implementation | 4 | Low (Optional) |
+| #019 | Dynamic DNS (DDNS) Support | 2 | Medium |
 
 This comprehensive overview provides the roadmap for building LokiGuard from initial setup to production-ready release!
