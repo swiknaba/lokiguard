@@ -22,9 +22,10 @@ RUN apk add --no-cache \
     iproute2 \
     # Utilities
     bash \
-    curl \
-    jq \
+    # Process management
     procps \
+    # for envsubst
+    gettext \
     # Cron for scheduled tasks
     dcron \
     && mkdir -p /app/tmp/pids /data /var/run/lokiguard /var/log/lokiguard /opt/lokiguard/scripts

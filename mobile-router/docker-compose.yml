@@ -36,7 +36,8 @@ services:
       - WIFI_PASSWORD=${WIFI_PASSWORD:-change-me-to-a-strong-password}
       - WIFI_CHANNEL=${WIFI_CHANNEL:-6}
       # Dashboard
-      - DASHBOARD_PORT=${DASHBOARD_PORT:-8080}
+      - DASHBOARD_PORT=${DASHBOARD_PORT:-8081}
+      - PORT=${DASHBOARD_PORT:-8081}
       - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD:-admin123}
       - RACK_ENV=production
       # Exit Nodes
@@ -62,7 +63,7 @@ services:
       # Temperature sensor access (Raspberry Pi)
       # - /sys/class/thermal:/sys/class/thermal:ro
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://192.168.4.1:8080/healthz"]
+      test: ["CMD", "curl", "-f", "http://localhost:8081/healthz"]
       interval: 30s
       timeout: 10s
       retries: 3
