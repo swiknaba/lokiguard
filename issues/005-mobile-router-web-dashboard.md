@@ -1,67 +1,78 @@
 # Mobile Router Web Dashboard
 
 ## Description
-Create a Ruby web dashboard for the mobile router using Kirei framework with mode selection, status display, and basic configuration features.
+Create a web dashboard for the mobile router using Kirei framework with Sorbet type checking for mode selection, status display, and basic configuration.
 
 ## Acceptance Criteria
 - [ ] Create Ruby web application using Kirei framework
-- [ ] Implement mode selection UI (Fast/Stealth toggle)
-- [ ] Display current tunnel status and connection info
-- [ ] Show connected devices list
-- [ ] Add manual reconnect functionality
-- [ ] Implement basic authentication (hardcoded password)
-- [ ] Create responsive HTML/CSS interface
-- [ ] Add real-time status updates (JavaScript)
+- [ ] Sorbet type checking (`# typed: strict`)
+- [ ] Single-page dashboard showing status and mode selection
+- [ ] Display current tunnel status (Connected/Disconnected)
+- [ ] Fast/Stealth mode toggle
+- [ ] Manual reconnect button
+- [ ] Simple password protection (environment variable)
+- [ ] Use Kirei's built-in logging
 - [ ] Bind to 192.168.4.1:8080 only
 
 ## Features
 
-### Dashboard Pages
-1. **Status Page** (`/`)
-   - Current VPN mode (Fast/Stealth)
-   - Tunnel status (Connected/Disconnected)
-   - Exit node information
-   - Connected devices count
-   - Public IP address
-
-2. **Configuration Page** (`/config`)
-   - VPN mode toggle
-   - Exit node selection dropdown
-   - Manual reconnect button
-   - WiFi upstream configuration
-
-3. **Devices Page** (`/devices`)
-   - List of connected devices
-   - Device names and IP addresses
-   - Data usage per device (future)
+### Single Dashboard Page (`/`)
+- Current VPN mode (Fast/Stealth)
+- Connection status indicator (green/yellow/red)
+- Active exit node name
+- Mode switch buttons
+- Reconnect button
+- Connected devices count (from dnsmasq leases)
 
 ### API Endpoints
 - `GET /api/status` - Current status JSON
-- `POST /api/mode` - Switch VPN mode
-- `POST /api/reconnect` - Manual reconnect
-- `GET /api/devices` - Connected devices list
+- `POST /api/mode` - Switch VPN mode (fast/stealth)
+- `POST /api/reconnect` - Trigger reconnect
 
 ## Technical Requirements
 - Ruby 3+ with Kirei framework
 - Sorbet type checking (`# typed: strict`)
 - All strings double-quoted
 - Service objects with `.call` class methods
-- Plain HTML/CSS/JavaScript (no frameworks)
-- Responsive design with TailwindCSS
-- Basic HTTP authentication
-- CSRF protection
+- Return `Kirei::Services::Result` objects
+- Plain CSS (no frameworks)
+- ERB templates
+- Basic HTTP auth with env password
+- JavaScript for status polling (every 5 seconds)
+
+## Example Service
+```ruby
+# typed: strict
+# frozen_string_literal: true
+
+class SwitchModeService
+  extend T::Sig
+
+  sig { params(mode: String).returns(Kirei::Services::Result) }
+  def self.call(mode:)
+    return Kirei::Services::Result.failure(error: "Invalid mode") unless %w[fast stealth].include?(mode)
+
+    result = system("/opt/lokiguard/scripts/switch-mode.sh", mode)
+
+    if result
+      Kirei::Logging.logger.info("Mode switched to #{mode}")
+      Kirei::Services::Result.success(data: { mode: mode })
+    else
+      Kirei::Services::Result.failure(error: "Failed to switch mode")
+    end
+  end
+end
+```
 
 ## Files to Create
 - `mobile-router/web-dashboard/Gemfile`
-- `mobile-router/web-dashboard/app.rb` (Sinatra app)
+- `mobile-router/web-dashboard/app.rb`
 - `mobile-router/web-dashboard/config.ru`
-- `mobile-router/web-dashboard/views/layout.erb`
-- `mobile-router/web-dashboard/views/index.erb` (status page)
-- `mobile-router/web-dashboard/views/config.erb`
-- `mobile-router/web-dashboard/views/devices.erb`
+- `mobile-router/web-dashboard/views/index.erb`
 - `mobile-router/web-dashboard/public/style.css`
 - `mobile-router/web-dashboard/public/app.js`
-- `mobile-router/web-dashboard/services/` (various service objects)
+- `mobile-router/web-dashboard/services/switch_mode_service.rb`
+- `mobile-router/web-dashboard/services/status_service.rb`
 
 ## Dependencies
 - Issue #003 (Mobile Router Docker Compose Setup)

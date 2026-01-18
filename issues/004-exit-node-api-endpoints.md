@@ -1,17 +1,16 @@
 # Exit Node API Endpoints
 
 ## Description
-Implement Ruby API controller for exit nodes with health checks, key exchange, and node information endpoints using the Kirei framework.
+Implement a Ruby API controller for exit nodes with health checks, key exchange, and node information endpoints using the Kirei framework with Sorbet type checking.
 
 ## Acceptance Criteria
 - [ ] Create Ruby application using Kirei framework
 - [ ] Implement `/healthz` endpoint returning 204 No Content
 - [ ] Implement `/public-key` endpoint serving WireGuard public key
 - [ ] Implement `/node-info` endpoint with node metadata
-- [ ] Add proper error handling and logging
+- [ ] Add Sorbet type checking (`# typed: strict`)
+- [ ] Use Kirei's built-in logging and metrics
 - [ ] Support environment variable configuration
-- [ ] Add Sorbet type checking
-- [ ] Create comprehensive tests
 
 ## API Specifications
 
@@ -20,7 +19,7 @@ Implement Ruby API controller for exit nodes with health checks, key exchange, a
 - **Purpose**: Health check for mobile router polling
 
 ### GET /public-key
-- **Response**: JSON with WireGuard public key and endpoint
+- **Response**: JSON with WireGuard public key
 ```json
 {
   "public_key": "base64-encoded-key",
@@ -34,8 +33,7 @@ Implement Ruby API controller for exit nodes with health checks, key exchange, a
 {
   "name": "home-node",
   "location": "US",
-  "protocols": ["wireguard", "v2ray"],
-  "version": "1.0.0"
+  "protocols": ["wireguard", "v2ray"]
 }
 ```
 
@@ -45,16 +43,37 @@ Implement Ruby API controller for exit nodes with health checks, key exchange, a
 - All strings double-quoted
 - Service objects with `.call` class methods
 - Return `Kirei::Services::Result` objects
+- Use Kirei's built-in logging (writes to file)
 - Environment-based configuration
-- Comprehensive error handling
+
+## Example Service
+```ruby
+# typed: strict
+# frozen_string_literal: true
+
+class PublicKeyService
+  extend T::Sig
+
+  sig { returns(Kirei::Services::Result) }
+  def self.call
+    public_key = File.read("/data/wireguard/publickey").strip
+    endpoint = "#{ENV.fetch("NODE_IP")}:#{ENV.fetch("WIREGUARD_PORT", "51820")}"
+
+    Kirei::Services::Result.success(
+      data: { public_key: public_key, endpoint: endpoint }
+    )
+  rescue Errno::ENOENT => e
+    Kirei::Services::Result.failure(error: "Public key not found")
+  end
+end
+```
 
 ## Files to Create
-- `exit-node/api-controller/Gemfile` (with Kirei, Sorbet)
-- `exit-node/api-controller/app.rb` (main Sinatra/Rails app)
-- `exit-node/api-controller/services/health_check_service.rb`
-- `exit-node/api-controller/services/key_service.rb`
+- `exit-node/api-controller/Gemfile`
+- `exit-node/api-controller/app.rb`
+- `exit-node/api-controller/config.ru`
+- `exit-node/api-controller/services/public_key_service.rb`
 - `exit-node/api-controller/services/node_info_service.rb`
-- `exit-node/api-controller/config.ru` (Rack config)
 
 ## Dependencies
 - Issue #002 (Exit Node Docker Compose Setup)

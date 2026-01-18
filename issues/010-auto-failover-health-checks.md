@@ -1,171 +1,94 @@
 # Auto-Failover and Health Check System
 
 ## Description
-Implement comprehensive health monitoring and automatic failover system to ensure reliable VPN connections by switching between exit nodes and VPN modes when connections degrade or fail.
+Implement basic health monitoring and automatic failover to backup exit nodes when the primary connection fails.
 
 ## Acceptance Criteria
-- [ ] Create continuous health monitoring for all VPN connections
-- [ ] Implement automatic failover between exit nodes
-- [ ] Support failover between VPN modes (Fast ↔ Stealth)
-- [ ] Add latency and speed testing for connection quality
-- [ ] Create connection scoring algorithm
-- [ ] Implement intelligent exit node selection
-- [ ] Add health check logging and metrics
-- [ ] Support manual override of automatic failover
+- [ ] Periodic health checks for active VPN connection (every 30s)
+- [ ] Automatic failover to backup exit node on failure
+- [ ] Manual failover via dashboard
+- [ ] Log failover events
 
 ## Technical Requirements
 
-### Health Check Types
-1. **Basic Connectivity**: Ping test through VPN tunnel
-2. **DNS Resolution**: Test DNS queries through tunnel
-3. **HTTP Connectivity**: Test HTTP requests to known endpoints
-4. **Speed Test**: Measure download/upload speeds
-5. **Latency Test**: Measure round-trip time
-6. **Packet Loss**: Monitor connection stability
+### Health Check (Simple)
+- Ping test through VPN tunnel every 30 seconds
+- 3 consecutive failures → trigger failover
+- Check: `ping -c 1 -W 5 8.8.8.8` through VPN interface
 
 ### Failover Logic
-- Primary → Secondary exit node (same VPN mode)
-- Fast mode → Stealth mode (if all Fast nodes fail)
-- Stealth mode → Fast mode (if all Stealth nodes fail)
-- Complete disconnection with kill switch activation
+1. Primary exit node fails health check 3 times
+2. Switch to next configured exit node
+3. If all nodes fail → keep trying primary, show error on dashboard
 
-### Connection Scoring
-```ruby
-# Connection quality score (0-100)
-score = base_score
-score -= (latency_ms / 10)        # Latency penalty
-score -= (packet_loss_percent * 2) # Packet loss penalty
-score += (speed_mbps / 10)        # Speed bonus
-score = [0, [100, score].min].max # Clamp to 0-100
+### Configuration
+```env
+# List of exit nodes in priority order
+EXIT_NODES=home.example.com,cloud1.example.com,cloud2.example.com
 ```
 
-## Implementation Details
+## Implementation
 
-### Health Monitor Service
-```ruby
-# typed: strict
-# frozen_string_literal: true
+### Health Check Script
+```bash
+#!/bin/bash
+# health-check.sh
 
-class HealthMonitorService
-  extend T::Sig
+FAIL_COUNT=0
+MAX_FAILURES=3
 
-  sig { params(connection_id: String).returns(Kirei::Services::Result) }
-  def self.call(connection_id:)
-    # Run comprehensive health checks
-    # Return connection status and metrics
-  end
+check_vpn() {
+  if ping -c 1 -W 5 -I wg0 8.8.8.8 >/dev/null 2>&1; then
+    return 0
+  else
+    return 1
+  fi
+}
 
-  private
-
-  sig { params(endpoint: String).returns(T::Boolean) }
-  def self.test_connectivity(endpoint)
-    # Ping test implementation
-  end
-
-  sig { params(dns_server: String).returns(T::Boolean) }
-  def self.test_dns(dns_server)
-    # DNS resolution test
-  end
-
-  sig { returns(Float) }
-  def self.measure_speed
-    # Speed test implementation
-  end
-end
+while true; do
+  if check_vpn; then
+    FAIL_COUNT=0
+  else
+    FAIL_COUNT=$((FAIL_COUNT + 1))
+    if [ $FAIL_COUNT -ge $MAX_FAILURES ]; then
+      /opt/lokiguard/scripts/failover.sh
+      FAIL_COUNT=0
+    fi
+  fi
+  sleep 30
+done
 ```
 
-### Failover Service
-```ruby
-# typed: strict
-# frozen_string_literal: true
+### Failover Script
+```bash
+#!/bin/bash
+# failover.sh
 
-class FailoverService
-  extend T::Sig
+# Get current and next node from config
+CURRENT_NODE=$(cat /var/run/lokiguard/current-node)
+NEXT_NODE=$(get-next-node.sh "$CURRENT_NODE")
 
-  sig { params(current_node: String, reason: String).returns(Kirei::Services::Result) }
-  def self.call(current_node:, reason:)
-    # Find best alternative connection
-    # Switch to new connection
-    # Update routing rules
-    # Log failover event
-  end
-end
-```
+echo "Failing over from $CURRENT_NODE to $NEXT_NODE"
 
-### Health Check Configuration
-```yaml
-health_checks:
-  interval: 30                    # Check every 30 seconds
-  timeout: 10                     # 10 second timeout per test
-  failure_threshold: 3            # 3 consecutive failures trigger failover
-  recovery_threshold: 2           # 2 consecutive successes mark recovery
+# Update WireGuard config with new endpoint
+update-wireguard-endpoint.sh "$NEXT_NODE"
 
-tests:
-  ping:
-    enabled: true
-    targets: ["8.8.8.8", "1.1.1.1"]
-    max_latency: 500              # ms
+# Restart WireGuard
+wg-quick down wg0 && wg-quick up wg0
 
-  dns:
-    enabled: true
-    servers: ["8.8.8.8", "1.1.1.1"]
-    test_domains: ["google.com", "cloudflare.com"]
-
-  http:
-    enabled: true
-    urls: ["http://httpbin.org/ip", "https://ipinfo.io/ip"]
-    max_response_time: 5000       # ms
-
-  speed:
-    enabled: false                # Disabled by default (bandwidth intensive)
-    test_size: "1MB"
-    min_speed: 1.0                # Mbps
-```
-
-### Monitoring Dashboard Integration
-- Real-time connection status display
-- Health metrics visualization
-- Failover event log
-- Manual failover controls
-- Connection quality graphs
-
-## Background Process
-```ruby
-# Health monitoring daemon
-class HealthMonitorDaemon
-  def start
-    loop do
-      check_all_connections
-      handle_failovers
-      update_dashboard
-      sleep(30) # Check every 30 seconds
-    end
-  end
-
-  private
-
-  def check_all_connections
-    # Test all configured exit nodes
-    # Update connection scores
-    # Mark failed connections
-  end
-
-  def handle_failovers
-    # Check if current connection failed
-    # Select best alternative
-    # Perform failover if needed
-  end
-end
+# Save new current node
+echo "$NEXT_NODE" > /var/run/lokiguard/current-node
 ```
 
 ## Files to Create
-- `mobile-router/web-dashboard/services/health_monitor_service.rb`
-- `mobile-router/web-dashboard/services/failover_service.rb`
-- `mobile-router/web-dashboard/services/connection_scoring_service.rb`
-- `mobile-router/scripts/health-check-daemon.rb`
-- `mobile-router/config/health-checks.yml`
-- `mobile-router/web-dashboard/views/health_status.erb`
-- `mobile-router/web-dashboard/public/health-monitor.js`
+- `mobile-router/scripts/health-check.sh`
+- `mobile-router/scripts/failover.sh`
+- `mobile-router/scripts/get-next-node.sh`
+
+## Future Enhancements (Not v1)
+- Speed/latency-based node selection
+- Connection quality scoring
+- Historical data and graphs
 
 ## Dependencies
 - Issue #006 (WireGuard Client/Server Configuration)
