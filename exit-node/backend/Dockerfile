@@ -6,8 +6,9 @@ LABEL description="API Controller for LokiGuard Exit Node"
 # Install build dependencies
 RUN apk add --no-cache \
     build-base \
+    postgresql-dev \
     curl \
-    && mkdir -p /app /data
+    && mkdir -p /app/tmp/pids /data
 
 WORKDIR /app
 
@@ -15,7 +16,8 @@ WORKDIR /app
 COPY Gemfile Gemfile.lock* ./
 
 # Install gems
-RUN bundle install --without development test
+RUN bundle config set --local without 'development test' \
+    && bundle install
 
 # Copy application code
 COPY . .
