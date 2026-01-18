@@ -4,15 +4,15 @@
 Create Docker Compose configuration for the mobile router with a monolithic container containing all networking services, VPN clients, and web dashboard.
 
 ## Acceptance Criteria
-- [ ] Create `docker-compose.yml` for mobile router
-- [ ] Create main `Dockerfile` with Alpine Linux base
-- [ ] Install and configure hostapd for WiFi hotspot
-- [ ] Install and configure dnsmasq for DHCP/DNS
-- [ ] Install and configure wpa_supplicant for upstream WiFi
-- [ ] Install WireGuard and V2Ray clients
-- [ ] Set up iptables for NAT and routing
-- [ ] Configure container with network privileges
-- [ ] Mount necessary host directories for network access
+- [x] Create `docker-compose.yml` for mobile router
+- [x] Create main `Dockerfile` with Alpine Linux base
+- [x] Install and configure hostapd for WiFi hotspot
+- [x] Install and configure dnsmasq for DHCP/DNS
+- [x] Install and configure wpa_supplicant for upstream WiFi
+- [x] Install WireGuard and V2Ray clients
+- [x] Set up iptables for NAT and routing
+- [x] Configure container with network privileges
+- [x] Mount necessary host directories for network access
 
 ## Technical Requirements
 

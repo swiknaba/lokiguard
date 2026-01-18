@@ -4,18 +4,19 @@
 Implement a Ruby API controller for exit nodes with health checks, key exchange, and node information endpoints using the Kirei framework with Sorbet type checking.
 
 ## Acceptance Criteria
-- [ ] Create Ruby application using Kirei framework
-- [ ] Implement `/healthz` endpoint returning 204 No Content
-- [ ] Implement `/public-key` endpoint serving WireGuard public key
-- [ ] Implement `/node-info` endpoint with node metadata
-- [ ] Add Sorbet type checking (`# typed: strict`)
-- [ ] Use Kirei's built-in logging and metrics
-- [ ] Support environment variable configuration
+- [x] Create Ruby application using Kirei framework
+- [x] Implement `/healthz` endpoint returning 200 OK
+- [x] Implement `/public-key` endpoint serving WireGuard public key
+- [x] Implement `/node-info` endpoint with node metadata
+- [x] Add Sorbet type checking (`# typed: strict`)
+- [x] Use Kirei's built-in logging and metrics
+- [x] Support environment variable configuration
 
 ## API Specifications
 
 ### GET /healthz
-- **Response**: 204 No Content
+- **Response**: 200 OK
+- **Body**: Version string (e.g., "0.1.0" or "unknown")
 - **Purpose**: Health check for mobile router polling
 
 ### GET /public-key

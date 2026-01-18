@@ -4,14 +4,14 @@
 Create a web dashboard for the mobile router using Kirei framework with Sorbet type checking for mode selection, status display, and basic configuration.
 
 ## Acceptance Criteria
-- [ ] Create Ruby web application using Kirei framework
-- [ ] Sorbet type checking (`# typed: strict`)
-- [ ] Single-page dashboard showing status and mode selection
-- [ ] Display current tunnel status (Connected/Disconnected)
-- [ ] Fast/Stealth mode toggle
-- [ ] Manual reconnect button
+- [x] Create Ruby web application using Kirei framework
+- [x] Sorbet type checking (`# typed: strict`)
+- [x] Single-page dashboard showing status and mode selection
+- [x] Display current tunnel status (Connected/Disconnected)
+- [x] Fast/Stealth mode toggle
+- [x] Manual reconnect button
 - [ ] Simple password protection (environment variable)
-- [ ] Use Kirei's built-in logging
+- [x] Use Kirei's built-in logging
 - [ ] Bind to 192.168.4.1:8080 only
 
 ## Features
@@ -35,8 +35,8 @@ Create a web dashboard for the mobile router using Kirei framework with Sorbet t
 - All strings double-quoted
 - Service objects with `.call` class methods
 - Return `Kirei::Services::Result` objects
-- Plain CSS (no frameworks)
-- ERB templates
+- Plain CSS or TailwindCSS
+- Vanilla JS (no heavy frameworks)
 - Basic HTTP auth with env password
 - JavaScript for status polling (every 5 seconds)
 

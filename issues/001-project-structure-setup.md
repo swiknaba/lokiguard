@@ -4,11 +4,11 @@
 Set up the basic project structure for LokiGuard with proper directories and initial files.
 
 ## Acceptance Criteria
-- [ ] Create main project structure with `exit-node/` and `mobile-router/` directories
-- [ ] Add `.gitignore` file with appropriate entries for Ruby, Docker, and system files
-- [ ] Create initial `README.md` with project overview and setup instructions
-- [ ] Add `docs/` directory with placeholder files
-- [ ] Create `.env.example` files for both exit-node and mobile-router
+- [x] Create main project structure with `exit-node/` and `mobile-router/` directories
+- [x] Add `.gitignore` file with appropriate entries for Ruby, Docker, and system files
+- [x] Create initial `README.md` with project overview and setup instructions
+- [x] Add `docs/` directory with placeholder files
+- [x] Create `.env.example` files for both exit-node and mobile-router
 
 ## File Structure to Create
 ```

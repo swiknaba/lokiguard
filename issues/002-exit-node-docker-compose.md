@@ -4,15 +4,15 @@
 Create Docker Compose configuration for exit nodes with 4 containers: WireGuard server, V2Ray server, SSH bastion, and API controller.
 
 ## Acceptance Criteria
-- [ ] Create `docker-compose.yml` for exit nodes
-- [ ] Configure WireGuard server container on port 51820/udp
-- [ ] Configure V2Ray server container with VMess on ports 443/tcp and 8443/udp (mKCP)
-- [ ] Configure SSH bastion container on port 2222/tcp (see #017 for details)
-- [ ] Create Ruby API controller service with health endpoints
-- [ ] Optional nginx reverse proxy for HTTPS termination of API
-- [ ] All containers configured with `restart: always`
-- [ ] Proper networking between containers
-- [ ] Volume mounts for persistent configuration
+- [x] Create `docker-compose.yml` for exit nodes
+- [x] Configure WireGuard server container on port 51820/udp
+- [x] Configure V2Ray server container with VMess on ports 443/tcp and 8443/udp (mKCP)
+- [x] Configure SSH bastion container on port 2222/tcp (see #017 for details)
+- [x] Create Ruby API controller service with health endpoints
+- [x] Optional nginx reverse proxy for HTTPS termination of API
+- [x] All containers configured with `restart: always`
+- [x] Proper networking between containers
+- [x] Volume mounts for persistent configuration
 
 ## Technical Requirements
 
