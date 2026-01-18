@@ -11,7 +11,7 @@ Bundler.require(:development) if ENV["RACK_ENV"] == "development"
 Bundler.require(:test) if ENV["RACK_ENV"] == "test"
 
 # Third: load all initializers
-Dir[File.join(__dir__, "config/initializers", "*.rb")].each { require(_1) }
+Dir[File.join(__dir__, "config/initializers", "*.rb")].sort.each { require(_1) }
 
 # Fourth: load all application code
 APP_LOADER = Zeitwerk::Loader.new
