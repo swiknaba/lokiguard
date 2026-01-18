@@ -23,7 +23,9 @@ services:
     restart: always
     # Privileged mode required for network configuration
     privileged: true
-    network_mode: host
+    # network_mode: host
+    ports:
+      - "8081:8081"
     cap_add:
       - NET_ADMIN
       - SYS_MODULE

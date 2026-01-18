@@ -13,6 +13,7 @@ module Controllers
     # Returns 204 No Content to indicate the service is running
     sig { returns(T.anything) }
     def healthz
+      puts "Healthz endpoint reached!"
       render("", status: 204)
     end
   end
