@@ -1,0 +1,37 @@
+# LokiGuard SSH Bastion - Hardened Configuration
+# Security first: key-based auth only, non-default port
+
+Port 2222
+Protocol 2
+
+# Authentication
+PermitRootLogin no
+PasswordAuthentication no
+PubkeyAuthentication yes
+AuthorizedKeysFile .ssh/authorized_keys
+PermitEmptyPasswords no
+ChallengeResponseAuthentication no
+
+# Security hardening
+X11Forwarding no
+AllowTcpForwarding yes
+GatewayPorts no
+AllowAgentForwarding no
+PermitTunnel no
+
+# Session settings
+ClientAliveInterval 300
+ClientAliveCountMax 2
+MaxAuthTries 3
+MaxSessions 5
+LoginGraceTime 30
+
+# Performance
+UseDNS no
+
+# Logging
+SyslogFacility AUTH
+LogLevel VERBOSE
+
+# Restrict to lokiguard user only
+AllowUsers lokiguard
