@@ -9,14 +9,15 @@ class Status
   CURRENT_NODE_FILE = T.let("/var/run/lokiguard/current-node", String)
   CURRENT_MODE_FILE = T.let("/var/run/lokiguard/current-mode", String)
 
-  sig { returns(Kirei::Services::Result) }
+  ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
+
+  sig { returns(ResultType) }
   def self.call
     vpn_mode = read_current_mode
     connected = vpn_connected?
     portal_required = captive_portal_detected?
 
-    Kirei::Services::Result.success(
-      data: {
+    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: {
         vpn_mode: vpn_mode,
         connected: connected,
         status: determine_status(connected, portal_required),
@@ -26,8 +27,7 @@ class Status
         device_count: count_devices,
         devices: list_devices,
         uptime_seconds: read_uptime,
-      },
-    )
+      })
   end
 
   sig { returns(T.nilable(String)) }
@@ -42,8 +42,8 @@ class Status
   sig { returns(T::Boolean) }
   def self.vpn_connected?
     # Check if WireGuard or V2Ray interface is up and has a handshake
-    system("wg show wg0 2>/dev/null | grep -q 'latest handshake'") ||
-      system("pgrep v2ray > /dev/null 2>&1")
+    !!(system("wg show wg0 2>/dev/null | grep -q 'latest handshake'") ||
+      system("pgrep v2ray > /dev/null 2>&1"))
   end
 
   sig { returns(T::Boolean) }
@@ -73,7 +73,8 @@ class Status
   sig { returns(T.nilable(String)) }
   def self.fetch_public_ip
     # Try to get public IP through the VPN
-    `curl -s --max-time 5 https://api.ipify.org 2>/dev/null`.strip.presence
+    ip = `curl -s --max-time 5 https://api.ipify.org 2>/dev/null`.strip
+    ip.empty? ? nil : ip
   rescue StandardError
     nil
   end

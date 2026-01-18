@@ -8,10 +8,12 @@ class SwitchMode
   SCRIPTS_PATH = T.let("/opt/lokiguard/scripts", String)
   CURRENT_MODE_FILE = T.let("/var/run/lokiguard/current-mode", String)
 
-  sig { params(mode: T.nilable(String)).returns(Kirei::Services::Result) }
+  ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
+
+  sig { params(mode: T.nilable(String)).returns(ResultType) }
   def self.call(mode:)
-    return Kirei::Services::Result.failure(error: "Mode is required") if mode.nil?
-    return Kirei::Services::Result.failure(error: "Invalid mode") unless VALID_MODES.include?(mode)
+    return Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "mode_required", detail: "Mode is required")]) if mode.nil?
+    return Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "invalid_mode", detail: "Invalid mode")]) unless VALID_MODES.include?(mode)
 
     MobileRouterApi.config.logger.info("Switching VPN mode to: #{mode}")
 
@@ -23,13 +25,13 @@ class SwitchMode
       File.write(CURRENT_MODE_FILE, mode)
 
       MobileRouterApi.config.logger.info("Mode switched successfully to: #{mode}")
-      Kirei::Services::Result.success(data: { mode: mode, status: "switching" })
+      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: { mode: mode, status: "switching" })
     else
       MobileRouterApi.config.logger.error("Failed to switch mode to: #{mode}")
-      Kirei::Services::Result.failure(error: "Failed to switch mode")
+      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "switch_failed", detail: "Failed to switch mode")])
     end
   rescue StandardError => e
     MobileRouterApi.config.logger.error("Mode switch error: #{e.message}")
-    Kirei::Services::Result.failure(error: "Mode switch failed: #{e.message}")
+    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "switch_failed", detail: "Mode switch failed: #{e.message}")])
   end
 end

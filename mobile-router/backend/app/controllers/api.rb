@@ -10,7 +10,7 @@ module Controllers
     def status
       result = Status.call
 
-      render(Oj.dump(result.data, mode: :compat), status: 200)
+      render(Oj.dump(result.result, mode: :compat), status: 200)
     end
 
     # POST /api/mode - Switch VPN mode (fast/stealth)
@@ -21,9 +21,9 @@ module Controllers
       result = SwitchMode.call(mode: mode)
 
       if result.success?
-        render(Oj.dump(result.data, mode: :compat), status: 200)
+        render(Oj.dump(result.result, mode: :compat), status: 200)
       else
-        render(Oj.dump({ error: result.error }, mode: :compat), status: 400)
+        render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 400)
       end
     end
 
@@ -33,9 +33,9 @@ module Controllers
       result = Reconnect.call
 
       if result.success?
-        render(Oj.dump(result.data, mode: :compat), status: 200)
+        render(Oj.dump(result.result, mode: :compat), status: 200)
       else
-        render(Oj.dump({ error: result.error }, mode: :compat), status: 500)
+        render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 500)
       end
     end
 
@@ -45,9 +45,9 @@ module Controllers
       result = CaptivePortal.verify
 
       if result.success?
-        render(Oj.dump(result.data, mode: :compat), status: 200)
+        render(Oj.dump(result.result, mode: :compat), status: 200)
       else
-        render(Oj.dump({ error: result.error }, mode: :compat), status: 503)
+        render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 503)
       end
     end
   end

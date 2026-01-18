@@ -7,7 +7,9 @@ class Reconnect
   SCRIPTS_PATH = T.let("/opt/lokiguard/scripts", String)
   CURRENT_MODE_FILE = T.let("/var/run/lokiguard/current-mode", String)
 
-  sig { returns(Kirei::Services::Result) }
+  ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
+
+  sig { returns(ResultType) }
   def self.call
     MobileRouterApi.config.logger.info("Manual reconnect triggered")
 
@@ -23,13 +25,13 @@ class Reconnect
 
     if success
       MobileRouterApi.config.logger.info("Reconnect initiated for mode: #{current_mode}")
-      Kirei::Services::Result.success(data: { status: "reconnecting", mode: current_mode })
+      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: { status: "reconnecting", mode: current_mode })
     else
       MobileRouterApi.config.logger.error("Reconnect failed")
-      Kirei::Services::Result.failure(error: "Reconnect failed")
+      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "reconnect_failed", detail: "Reconnect failed")])
     end
   rescue StandardError => e
     MobileRouterApi.config.logger.error("Reconnect error: #{e.message}")
-    Kirei::Services::Result.failure(error: "Reconnect failed: #{e.message}")
+    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "reconnect_failed", detail: "Reconnect failed: #{e.message}")])
   end
 end

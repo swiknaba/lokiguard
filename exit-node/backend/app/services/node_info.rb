@@ -4,18 +4,18 @@
 class NodeInfo
   extend T::Sig
 
-  sig { returns(Kirei::Services::Result) }
+  sig { returns(Kirei::Services::Result[T::Hash[Symbol, T.untyped]]) }
   def self.call
     name = ENV.fetch("NODE_NAME", "exit-node")
-    location = ENV.fetch("NODE_LOCATION", "US")
+    location = ENV.fetch("NODE_LOCATION", "localhost")
 
     # Check which protocols are available
     protocols = []
     protocols << "wireguard" if wireguard_available?
     protocols << "v2ray" if v2ray_available?
 
-    Kirei::Services::Result.success(
-      data: {
+    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(
+      result: {
         name: name,
         location: location,
         protocols: protocols,

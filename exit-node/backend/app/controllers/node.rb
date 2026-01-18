@@ -11,9 +11,9 @@ module Controllers
       result = PublicKey.call
 
       if result.success?
-        render(Oj.dump(result.data, mode: :compat), status: 200)
+        render(Oj.dump(result.result, mode: :compat), status: 200)
       else
-        render(Oj.dump({ error: result.error }, mode: :compat), status: 503)
+        render(Oj.dump({ "errors" => result.errors.map(&:serialize) }, mode: :compat), status: 503)
       end
     end
 
@@ -22,7 +22,7 @@ module Controllers
     def info
       result = NodeInfo.call
 
-      render(Oj.dump(result.data, mode: :compat), status: 200)
+      render(Oj.dump(result.result, mode: :compat), status: 200)
     end
   end
 end

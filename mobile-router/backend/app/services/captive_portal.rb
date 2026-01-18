@@ -7,27 +7,29 @@ class CaptivePortal
   SCRIPTS_PATH = T.let("/opt/lokiguard/scripts", String)
   PORTAL_MODE_FILE = T.let("/var/run/lokiguard/portal-mode", String)
 
+  ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
+
   # Detect if captive portal is present on upstream network
-  sig { returns(Kirei::Services::Result) }
+  sig { returns(ResultType) }
   def self.detect
     result = `#{SCRIPTS_PATH}/detect-captive-portal.sh 2>/dev/null`.strip
 
     case result
     when "CONNECTED"
-      Kirei::Services::Result.success(data: { status: "connected", portal_required: false })
+      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: { status: "connected", portal_required: false })
     when "CAPTIVE_PORTAL"
       enable_portal_mode
-      Kirei::Services::Result.success(data: { status: "portal_required", portal_required: true })
+      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: { status: "portal_required", portal_required: true })
     else
-      Kirei::Services::Result.success(data: { status: "no_internet", portal_required: false })
+      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: { status: "no_internet", portal_required: false })
     end
   rescue StandardError => e
     MobileRouterApi.config.logger.error("Portal detection error: #{e.message}")
-    Kirei::Services::Result.failure(error: "Detection failed")
+    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "detection_failed", detail: "Detection failed")])
   end
 
   # Verify that captive portal login was completed
-  sig { returns(Kirei::Services::Result) }
+  sig { returns(ResultType) }
   def self.verify
     MobileRouterApi.config.logger.info("Verifying captive portal login")
 
@@ -37,14 +39,14 @@ class CaptivePortal
     if result == "CONNECTED"
       disable_portal_mode
       MobileRouterApi.config.logger.info("Captive portal completed, enabling VPN")
-      Kirei::Services::Result.success(data: { status: "vpn_enabled" })
+      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: { status: "vpn_enabled" })
     else
       MobileRouterApi.config.logger.warn("Internet still not available after portal login")
-      Kirei::Services::Result.failure(error: "Internet still not available")
+      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "internet_unavailable", detail: "Internet still not available")])
     end
   rescue StandardError => e
     MobileRouterApi.config.logger.error("Portal verification error: #{e.message}")
-    Kirei::Services::Result.failure(error: "Verification failed")
+    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "verification_failed", detail: "Verification failed")])
   end
 
   sig { void }

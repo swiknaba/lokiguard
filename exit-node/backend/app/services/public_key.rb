@@ -5,14 +5,15 @@ class PublicKey
   extend T::Sig
 
   WIREGUARD_DATA_PATH = T.let("/data", String)
+  ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
 
-  sig { returns(Kirei::Services::Result) }
+  sig { returns(ResultType) }
   def self.call
     public_key_path = File.join(WIREGUARD_DATA_PATH, "publickey")
 
     unless File.exist?(public_key_path)
       ExitNodeApi.config.logger.error("WireGuard public key not found at #{public_key_path}")
-      return Kirei::Services::Result.failure(error: "Public key not available")
+      return error_result("Public key not available")
     end
 
     public_key = File.read(public_key_path).strip
@@ -21,14 +22,20 @@ class PublicKey
 
     endpoint = node_ip.empty? ? nil : "#{node_ip}:#{wireguard_port}"
 
-    Kirei::Services::Result.success(
-      data: {
+    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(
+      result: {
         public_key: public_key,
         endpoint: endpoint,
       },
     )
   rescue StandardError => e
     ExitNodeApi.config.logger.error("Failed to read public key: #{e.message}")
-    Kirei::Services::Result.failure(error: "Failed to read public key")
+    error_result("Failed to read public key")
+  end
+
+  sig { params(message: String).returns(ResultType) }
+  def self.error_result(message)
+    error = Kirei::Errors::JsonApiError.new(code: "public_key_error", detail: message, source: nil)
+    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [error])
   end
 end
