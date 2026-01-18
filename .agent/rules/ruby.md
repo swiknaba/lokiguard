@@ -10,13 +10,14 @@ We use Ruby as language of choice for backend applications.
 * **Style Guide**: We follow the **RuboCop** standard configuration.
 * **Type Checking**: We use **Sorbet** (https://github.com/sorbet/sorbet) for type safety.
 * **Framework**: We use **Kirei** (https://github.com/swiknaba/kirei) for RESTful APIs.
-* **Version**: `ruby 3.4.7`
+* **Version**: `ruby 4.0.0`
 
 ## 2. Naming & Style
 * **Snake Case**: Use `snake_case` for methods and variables.
 * **Camel Case**: Use `CamelCase` for classes and modules.
 * **Predicates**: Method names returning booleans should end in `?` (e.g., `valid?`).
 * **Bang Methods**: Methods that modify the object in place or raise exceptions should end in `!` (e.g., `save!`).
+* **Strings**: Always use double quotes
 
 
 ## Every Ruby file must include magic comments:
@@ -53,4 +54,3 @@ Example:
   end
  end
  ```
-

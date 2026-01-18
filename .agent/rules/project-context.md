@@ -29,6 +29,6 @@ trigger: always_on
 ## Tech Stack
 *   **OS**: Alpine Linux (version 3.23)
 *   **Orchestration**: Docker Compose.
-*   **Backend**: Ruby 3.4.7 + Kirei Framework.
+*   **Backend**: Ruby 4.0 + Kirei Framework.
 *   **Frontend**: Plain HTML/CSS/JS (Vanilla).
 *   **VPN**: WireGuard & V2Ray/VMess.
