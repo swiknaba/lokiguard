@@ -10,13 +10,15 @@ RUN apk add --no-cache \
     ip6tables \
     iproute2 \
     bash \
-    curl
+    curl \
+    gettext
 
 # Create data directory
 RUN mkdir -p /data
 
-# Copy entrypoint script
+# Copy entrypoint script and config template
 COPY entrypoint.sh /entrypoint.sh
+COPY wg0.conf.template /etc/wireguard/wg0.conf.template
 RUN chmod +x /entrypoint.sh
 
 EXPOSE 51820/udp

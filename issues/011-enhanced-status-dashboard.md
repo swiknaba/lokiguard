@@ -4,11 +4,11 @@
 Improve the dashboard with better status display and basic real-time updates.
 
 ## Acceptance Criteria
-- [ ] Show detailed connection status
-- [ ] Display exit node information
-- [ ] List connected devices
-- [ ] Auto-refresh status every 5 seconds
-- [ ] Mobile-friendly responsive design
+- [x] Show detailed connection status
+- [x] Display exit node information
+- [x] List connected devices
+- [x] Auto-refresh status every 5 seconds
+- [x] Mobile-friendly responsive design
 
 ## Features
 

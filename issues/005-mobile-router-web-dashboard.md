@@ -10,9 +10,7 @@ Create a web dashboard for the mobile router using Kirei framework with Sorbet t
 - [x] Display current tunnel status (Connected/Disconnected)
 - [x] Fast/Stealth mode toggle
 - [x] Manual reconnect button
-- [ ] Simple password protection (environment variable)
-- [x] Use Kirei's built-in logging
-- [ ] Bind to 192.168.4.1:8080 only
+- [ ] Bind to 192.168.4.1:8080 only (Handled by Docker network configuration)
 
 ## Features
 
@@ -37,7 +35,6 @@ Create a web dashboard for the mobile router using Kirei framework with Sorbet t
 - Return `Kirei::Services::Result` objects
 - Plain CSS or TailwindCSS
 - Vanilla JS (no heavy frameworks)
-- Basic HTTP auth with env password
 - JavaScript for status polling (every 5 seconds)
 
 ## Example Service

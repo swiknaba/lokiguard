@@ -1,0 +1,60 @@
+{
+  "inbounds": [
+    {
+      "tag": "tun-in",
+      "protocol": "tun",
+      "settings": {
+        "name": "tun0",
+        "mtu": 1500
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": ["http", "tls", "quic"]
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "primary",
+      "protocol": "vmess",
+      "settings": {
+        "vnext": [{
+          "address": "${EXIT_NODE_IP}",
+          "port": ${TLS_PORT},
+          "users": [{"id": "${V2RAY_UUID}", "alterId": 0}]
+        }]
+      },
+      "streamSettings": {
+        "network": "ws",
+        "security": "tls",
+        "tlsSettings": {"serverName": "cdn.example.com", "allowInsecure": true},
+        "wsSettings": {"path": "${WS_PATH}", "headers": {"Host": "cdn.example.com"}}
+      }
+    },
+    {
+      "tag": "fallback",
+      "protocol": "vmess",
+      "settings": {
+        "vnext": [{
+          "address": "${EXIT_NODE_IP}",
+          "port": ${UDP_PORT},
+          "users": [{"id": "${V2RAY_UUID}", "alterId": 0}]
+        }]
+      },
+      "streamSettings": {
+        "network": "kcp",
+        "kcpSettings": {"header": {"type": "dtls"}}
+      }
+    }
+  ],
+  "routing": {
+    "strategy": "rules",
+    "settings": {
+      "rules": [{
+        "type": "field",
+        "outboundTag": "primary",
+        "network": "tcp,udp"
+      }]
+    }
+  }
+}

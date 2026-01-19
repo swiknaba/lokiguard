@@ -9,6 +9,7 @@ RUN apk add --no-cache \
     curl \
     bash \
     openssl \
+    gettext \
     && mkdir -p /data /var/log/v2ray
 
 # Download and install V2Ray

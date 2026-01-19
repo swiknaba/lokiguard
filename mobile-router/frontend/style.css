@@ -254,3 +254,65 @@ footer {
         grid-template-columns: 1fr;
     }
 }
+
+/* Devices List */
+.devices-section {
+    border-top: 1px solid var(--color-border);
+    margin-top: 16px;
+    padding-top: 16px;
+}
+
+.devices-header h3 {
+    font-size: 0.85rem;
+    color: var(--color-primary);
+    cursor: pointer;
+    user-select: none;
+}
+
+.device-item {
+    font-size: 0.85rem;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--color-border);
+}
+
+.device-item:last-child {
+    border-bottom: none;
+}
+
+.device-hostname {
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.device-ip {
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+}
+
+/* System Grid */
+.system-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    text-align: center;
+}
+
+.system-item {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.system-item .label {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+}
+
+.system-item .value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-text);
+}

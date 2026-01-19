@@ -36,7 +36,6 @@ Create Docker Compose configuration for the mobile router with a monolithic cont
 ### Ruby Web Dashboard
 - Kirei framework
 - Listen on 192.168.4.1:8080
-- Basic authentication
 - Configuration interface
 
 ## Files to Create

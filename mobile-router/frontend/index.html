@@ -40,6 +40,35 @@
                         <span class="value" id="device-count">--</span>
                     </div>
                 </div>
+
+                <!-- Device List (Initially Hidden) -->
+                <div class="devices-section">
+                    <div class="devices-header" onclick="toggleDevices()">
+                        <h3>Show Devices ▼</h3>
+                    </div>
+                    <div id="devices-list" class="devices-list" style="display: none;">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- System Info -->
+            <section class="card system-card">
+                <h2>System Status</h2>
+                <div class="system-grid">
+                    <div class="system-item">
+                        <span class="label">CPU Temp</span>
+                        <span class="value" id="sys-temp">--</span>
+                    </div>
+                    <div class="system-item">
+                        <span class="label">Memory</span>
+                        <span class="value" id="sys-mem">--</span>
+                    </div>
+                    <div class="system-item">
+                        <span class="label">Load</span>
+                        <span class="value" id="sys-load">--</span>
+                    </div>
+                </div>
             </section>
 
             <!-- Mode Selection -->

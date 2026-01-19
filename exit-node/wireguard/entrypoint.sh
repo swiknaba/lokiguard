@@ -25,20 +25,14 @@ PUBLIC_KEY=$(cat "${CONFIG_DIR}/publickey")
 echo "Public Key: ${PUBLIC_KEY}"
 
 # Create WireGuard config if it doesn't exist or regenerate it
-cat > "${CONFIG_DIR}/wg0.conf" << EOF
-[Interface]
-PrivateKey = ${PRIVATE_KEY}
-Address = ${WG_SERVER_IP}/24
-ListenPort = ${WG_PORT}
-PostUp = iptables -A FORWARD -i %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
-PostDown = iptables -D FORWARD -i %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
+# Export variables for envsubst
+export PRIVATE_KEY
+export WG_SERVER_IP
+export WG_PORT
 
-# Peers will be added dynamically via API or manually
-# Example peer:
-# [Peer]
-# PublicKey = <client-public-key>
-# AllowedIPs = 10.66.66.2/32
-EOF
+# Generate WireGuard config from template
+echo "Generating configuration from template..."
+envsubst < /etc/wireguard/wg0.conf.template > "${CONFIG_DIR}/wg0.conf"
 
 # Bring up the interface
 echo "Starting WireGuard interface..."

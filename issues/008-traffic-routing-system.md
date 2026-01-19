@@ -4,11 +4,11 @@
 Implement traffic routing on the mobile router to switch between Fast (WireGuard) and Stealth (V2Ray) modes based on user selection.
 
 ## Acceptance Criteria
-- [ ] Route all client traffic through selected VPN tunnel
-- [ ] Implement iptables rules for traffic steering
-- [ ] Kill switch: block traffic if VPN is down
-- [ ] DNS leak prevention
-- [ ] Mode switching via dashboard
+- [x] Route all client traffic through selected VPN tunnel (Fast Mode implemented)
+- [x] Implement iptables rules for traffic steering
+- [x] Kill switch: block traffic if VPN is down
+- [x] DNS leak prevention (via BOOTSTRAP chain management)
+- [x] Mode switching via dashboard (Script created, helper updated)
 
 ## Technical Requirements
 

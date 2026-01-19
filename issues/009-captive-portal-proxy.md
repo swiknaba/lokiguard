@@ -48,12 +48,12 @@ The key insight from commercial travel routers (GL.iNet, etc.): **temporarily al
 ```
 
 ## Acceptance Criteria
-- [ ] Detect captive portal on upstream connection
-- [ ] Implement "Portal Mode" (direct NAT without VPN)
+- [x] Detect captive portal on upstream connection
+- [x] Implement "Portal Mode" (direct NAT without VPN)
 - [ ] Show clear instructions on dashboard
-- [ ] Verify internet connectivity after user claims login complete
-- [ ] Automatically enable VPN after successful verification
-- [ ] Handle authentication failures gracefully
+- [x] Verify internet connectivity after user claims login complete (via API/Service logic)
+- [x] Automatically enable VPN after successful verification (via API/Service logic)
+- [x] Handle authentication failures gracefully (via API/Service logic)
 
 ## Technical Implementation
 

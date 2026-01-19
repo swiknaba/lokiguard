@@ -1,0 +1,113 @@
+#!/bin/bash
+set -e
+
+# Configuration
+WG_CONFIG="/etc/wireguard/wg0.conf"
+WG_TEMPLATE="/etc/wireguard/wg-fast.conf.template"
+KEY_DIR="/data/wireguard"
+CURRENT_NODE_FILE="/var/run/lokiguard/current-node-url"
+
+# Default to environment variable, override from file if exists
+API_URL="${EXIT_NODE_API_URL}"
+if [ -f "$CURRENT_NODE_FILE" ]; then
+    FILE_URL=$(cat "$CURRENT_NODE_FILE")
+    if [ -n "$FILE_URL" ]; then
+        API_URL="$FILE_URL"
+    fi
+fi
+
+MAX_RETRIES=30
+
+echo "=== LokiGuard Mobile Router: WireGuard Client Setup ==="
+
+mkdir -p "${KEY_DIR}"
+
+# 1. Generate Client Keys
+if [ ! -f "${KEY_DIR}/privatekey" ]; then
+    echo "Generating client keys..."
+    wg genkey | tee "${KEY_DIR}/privatekey" | wg pubkey > "${KEY_DIR}/publickey"
+    chmod 600 "${KEY_DIR}/privatekey"
+fi
+
+CLIENT_PRIVATE_KEY=$(cat "${KEY_DIR}/privatekey")
+CLIENT_PUBLIC_KEY=$(cat "${KEY_DIR}/publickey")
+
+echo "Client Public Key: ${CLIENT_PUBLIC_KEY}"
+
+# 2. Fetch Server Info from Exit Node API
+echo "Fetching exit node info from ${API_URL}..."
+
+fetch_server_key() {
+    curl -s --fail "${API_URL}/public-key"
+}
+
+SERVER_INFO=""
+RETRY_COUNT=0
+
+while [ -z "$SERVER_INFO" ]; do
+    SERVER_INFO=$(fetch_server_key || true)
+    
+    if [ -n "$SERVER_INFO" ]; then
+        break
+    fi
+    
+    RETRY_COUNT=$((RETRY_COUNT + 1))
+    if [ "$RETRY_COUNT" -ge "$MAX_RETRIES" ]; then
+        echo "Error: Could not fetch server key after ${MAX_RETRIES} attempts. Giving up."
+        exit 1
+    fi
+    
+    echo "Waiting for exit node API... (${RETRY_COUNT}/${MAX_RETRIES})"
+    sleep 2
+done
+
+# Parse JSON (using grep/sed/awk to avoid jq dependency if possible, or assume jq is present?)
+# We installed `curl` and `bash` but maybe not `jq`. `apk add jq` in Dockerfile would be good.
+# For now, let's assume simple JSON structure or use a quick ruby one-liner since we have ruby.
+SERVER_PUBLIC_KEY=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read)["public_key"]')
+SERVER_ENDPOINT=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read)["endpoint"]')
+
+if [ -z "$SERVER_PUBLIC_KEY" ] || [ -z "$SERVER_ENDPOINT" ]; then
+    echo "Error: Failed to parse server info."
+    echo "Response: ${SERVER_INFO}"
+    exit 1
+fi
+
+# 2.5 Fetch Node Info for Dashboard
+NODE_INFO_JSON=$(curl -s "${API_URL}/node-info" || echo "{}")
+NODE_NAME=$(echo "$NODE_INFO_JSON" | ruby -r json -e 'puts JSON.parse($stdin.read)["name"] rescue "Unknown"')
+NODE_LOCATION=$(echo "$NODE_INFO_JSON" | ruby -r json -e 'puts JSON.parse($stdin.read)["location"] rescue "?"')
+
+mkdir -p /var/run/lokiguard
+echo "${NODE_NAME} (${NODE_LOCATION})" > /var/run/lokiguard/current-node
+echo "Connected to: ${NODE_NAME} (${NODE_LOCATION})"
+
+echo "Server Public Key: ${SERVER_PUBLIC_KEY}"
+echo "Server Endpoint: ${SERVER_ENDPOINT}"
+
+# 3. Generate WireGuard Config
+export PRIVATE_KEY="${CLIENT_PRIVATE_KEY}"
+export WG_CLIENT_IP="${WIREGUARD_CLIENT_IP:-10.66.66.2}"
+export SERVER_PUBLIC_KEY="${SERVER_PUBLIC_KEY}"
+export SERVER_ENDPOINT="${SERVER_ENDPOINT}"
+export DNS_SERVER="${DNS_SERVER:-1.1.1.1}"
+
+echo "Generating WireGuard config..."
+envsubst < "${WG_TEMPLATE}" > "${WG_CONFIG}"
+
+# 4. Start WireGuard
+# Only start if we are in "fast" mode or if we want to ensure connectivity?
+# Usually `wg-quick up wg0`
+# Check if interface exists
+if ip link show wg0 > /dev/null 2>&1; then
+    echo "Interface wg0 already exists. Restarting..."
+    wg-quick down wg0 || true
+fi
+
+echo "Starting WireGuard interface..."
+wg-quick up wg0
+
+# 5. Verify
+wg show wg0
+
+echo "WireGuard client setup complete."

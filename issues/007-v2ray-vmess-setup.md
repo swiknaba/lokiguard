@@ -4,12 +4,12 @@
 Implement V2Ray with VMess protocol for stealth VPN connections that can evade deep packet inspection and censorship in heavily restricted countries like China and Iran. This is a critical component - cutting corners on stealth is NOT acceptable.
 
 ## Acceptance Criteria
-- [ ] Configure V2Ray server on exit nodes with VMess protocol
-- [ ] Configure V2Ray client on mobile router
-- [ ] WebSocket transport over TLS (port 443) - primary stealth mode
-- [ ] mKCP transport over UDP (port 8443) - alternative for UDP-friendly networks
-- [ ] Auto-generate UUIDs for client identification
-- [ ] Implement anti-detection obfuscation
+- [x] Configure V2Ray server on exit nodes with VMess protocol
+- [x] Configure V2Ray client on mobile router
+- [x] WebSocket transport over TLS (port 443) - primary stealth mode
+- [x] mKCP transport over UDP (port 8443) - alternative for UDP-friendly networks
+- [x] Auto-generate UUIDs for client identification
+- [x] Implement anti-detection obfuscation (Basic Fake TLS / headers included in templates)
 - [ ] Test functionality from censored network simulations
 
 ## Technical Requirements

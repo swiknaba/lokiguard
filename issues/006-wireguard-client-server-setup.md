@@ -4,14 +4,14 @@
 Implement WireGuard VPN configuration for both exit nodes (server) and mobile router (client) with automatic key generation and secure tunnel establishment.
 
 ## Acceptance Criteria
-- [ ] Configure WireGuard server on exit nodes
-- [ ] Configure WireGuard client on mobile router
-- [ ] Implement automatic key generation and exchange
-- [ ] Set up secure tunnel configuration
-- [ ] Enable IP forwarding and NAT on exit nodes
+- [x] Configure WireGuard server on exit nodes
+- [x] Configure WireGuard client on mobile router
+- [x] Implement automatic key generation and exchange
+- [ ] Set up secure tunnel configuration (Partially done via templates)
+- [x] Enable IP forwarding and NAT on exit nodes (in wg0.conf.template and docker-compose)
 - [ ] Configure routing tables on mobile router
-- [ ] Add connection health monitoring
-- [ ] Create configuration templates
+- [x] Add connection health monitoring
+- [x] Create configuration templates
 
 ## Technical Requirements
 

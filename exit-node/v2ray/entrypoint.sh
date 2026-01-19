@@ -42,81 +42,16 @@ fi
 echo "WebSocket Path: ${WS_PATH}"
 
 # Create V2Ray configuration
-cat > "${CONFIG_DIR}/config.json" << EOF
-{
-  "log": {
-    "loglevel": "warning",
-    "access": "/var/log/v2ray/access.log",
-    "error": "/var/log/v2ray/error.log"
-  },
-  "inbounds": [
-    {
-      "port": ${TLS_PORT},
-      "protocol": "vmess",
-      "settings": {
-        "clients": [
-          {
-            "id": "${V2RAY_UUID}",
-            "alterId": 0
-          }
-        ]
-      },
-      "streamSettings": {
-        "network": "ws",
-        "security": "tls",
-        "tlsSettings": {
-          "certificates": [
-            {
-              "certificateFile": "${CONFIG_DIR}/cert.pem",
-              "keyFile": "${CONFIG_DIR}/key.pem"
-            }
-          ],
-          "alpn": ["h2", "http/1.1"]
-        },
-        "wsSettings": {
-          "path": "${WS_PATH}",
-          "headers": {
-            "Host": "cdn.example.com"
-          }
-        }
-      }
-    },
-    {
-      "port": ${UDP_PORT},
-      "protocol": "vmess",
-      "settings": {
-        "clients": [
-          {
-            "id": "${V2RAY_UUID}",
-            "alterId": 0
-          }
-        ]
-      },
-      "streamSettings": {
-        "network": "kcp",
-        "kcpSettings": {
-          "mtu": 1350,
-          "tti": 50,
-          "uplinkCapacity": 5,
-          "downlinkCapacity": 100,
-          "congestion": false,
-          "readBufferSize": 2,
-          "writeBufferSize": 2,
-          "header": {
-            "type": "dtls"
-          }
-        }
-      }
-    }
-  ],
-  "outbounds": [
-    {
-      "protocol": "freedom",
-      "settings": {}
-    }
-  ]
-}
-EOF
+# Export variables for envsubst
+export TLS_PORT
+export UDP_PORT
+export V2RAY_UUID
+export CONFIG_DIR
+export WS_PATH
+
+# Generate V2Ray configuration
+echo "Generating configuration from template..."
+envsubst < /etc/v2ray/config.json.template > "${CONFIG_DIR}/config.json"
 
 echo "Starting V2Ray server..."
 echo "=================================="

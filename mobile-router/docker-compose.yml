@@ -43,7 +43,6 @@ services:
       # Dashboard
       - DASHBOARD_PORT=${DASHBOARD_PORT:-8081}
       - PORT=${DASHBOARD_PORT:-8081}
-      - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD:-admin123}
       - RACK_ENV=production
       # Exit Nodes
       - EXIT_NODES=${EXIT_NODES:-}

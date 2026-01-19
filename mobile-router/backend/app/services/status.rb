@@ -27,6 +27,7 @@ class Status
         device_count: count_devices,
         devices: list_devices,
         uptime_seconds: read_uptime,
+        system_info: read_system_info,
       })
   end
 
@@ -111,5 +112,40 @@ class Status
     File.read("/proc/uptime").split.first.to_i
   rescue StandardError
     nil
+  end
+
+  sig { returns(T::Hash[Symbol, T.nilable(String)]) }
+  def self.read_system_info
+    temp = nil
+    if File.exist?("/sys/class/thermal/thermal_zone0/temp")
+      temp_raw = File.read("/sys/class/thermal/thermal_zone0/temp").strip.to_i
+      temp = "#{temp_raw / 1000}C"
+    end
+
+    mem = nil
+    if File.exist?("/proc/meminfo")
+      meminfo = File.read("/proc/meminfo")
+      total_match = meminfo.match(/MemTotal:\s+(\d+)/)
+      free_match = meminfo.match(/MemAvailable:\s+(\d+)/)
+
+      if total_match && free_match
+        total = total_match[1].to_i
+        free = free_match[1].to_i
+        if total > 0
+          used = total - free
+          percent = (used.to_f / total * 100).round
+          mem = "#{percent}%"
+        end
+      end
+    end
+
+    load_avg = nil
+    if File.exist?("/proc/loadavg")
+      load_avg = File.read("/proc/loadavg").split.first
+    end
+
+    { temp: temp, mem: mem, load: load_avg }
+  rescue StandardError
+    { temp: nil, mem: nil, load: nil }
   end
 end

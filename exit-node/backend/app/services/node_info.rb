@@ -16,19 +16,33 @@ class NodeInfo
     protocols << "wireguard" if wireguard_available?
     protocols << "v2ray" if v2ray_available?
 
-    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(
-      result: {
-        name: name,
-        location: location,
-        protocols: protocols,
-      },
-    )
+    # V2Ray details
+    v2ray_uuid = ENV.fetch("V2RAY_UUID") do
+      File.read("/data/uuid").strip rescue nil
+    end
+    ws_path = ENV.fetch("V2RAY_WS_PATH") do
+      File.read("/data/ws_path").strip rescue nil
+    end
+
+    result = {
+      name: name,
+      location: location,
+      protocols: protocols,
+      # V2Ray details
+      uuid: v2ray_uuid,
+      ws_path: ws_path,
+      tls_port: ENV.fetch("V2RAY_TLS_PORT", "443").to_i,
+      mkcp_port: ENV.fetch("V2RAY_UDP_PORT", "8443").to_i,
+      ip: ENV.fetch("NODE_IP", ""),
+    }
+
+    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: result)
   end
 
   sig { returns(T::Boolean) }
   def self.wireguard_available?
     # Check if WireGuard public key exists (indicates server is configured)
-    File.exist?("/data/publickey")
+    File.exist?("/wireguard/publickey") || File.exist?("/data/publickey")
   end
 
   sig { returns(T::Boolean) }

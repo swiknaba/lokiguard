@@ -27,7 +27,17 @@ RUN apk add --no-cache \
     procps \
     gettext \
     dcron \
+    gettext \
     && mkdir -p /app/tmp/pids /data /var/run/lokiguard /var/log/lokiguard /opt/lokiguard/scripts
+
+# Install V2Ray
+ARG V2RAY_VERSION=5.12.1
+RUN curl -L -o /tmp/v2ray.zip \
+    "https://github.com/v2fly/v2ray-core/releases/download/v${V2RAY_VERSION}/v2ray-linux-64.zip" \
+    && unzip /tmp/v2ray.zip -d /tmp/v2ray \
+    && mv /tmp/v2ray/v2ray /usr/local/bin/ \
+    && chmod +x /usr/local/bin/v2ray \
+    && rm -rf /tmp/v2ray /tmp/v2ray.zip
 
 # Stage: Bundler
 FROM base AS bundler
@@ -62,9 +72,10 @@ ENV GIT_SHA=$GIT_SHA
 
 COPY --from=bundler /app/vendor/bundle /app/vendor/bundle
 
-# Copy config and scripts first
+COPY config/ /etc/lokiguard/config/
 COPY config/hostapd.conf /etc/hostapd/hostapd.conf.template
 COPY config/dnsmasq.conf /etc/dnsmasq.conf.template
+COPY config/wireguard/ /etc/wireguard/
 COPY scripts/ /opt/lokiguard/scripts/
 RUN chmod +x /opt/lokiguard/scripts/*.sh
 
@@ -72,7 +83,7 @@ RUN chmod +x /opt/lokiguard/scripts/*.sh
 COPY backend/ /app/
 
 # Copy frontend
-COPY frontend/ /app/public/
+COPY frontend/ /frontend/
 
 # Expose dashboard port
 EXPOSE 8080

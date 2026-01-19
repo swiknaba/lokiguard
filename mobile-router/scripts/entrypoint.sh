@@ -127,6 +127,18 @@ echo "========================================"
 # Save status
 echo "running" > /var/run/lokiguard/status
 
+# Start Health Check Monitor
+if [ -f "${SCRIPTS_DIR}/health-check.sh" ]; then
+    echo "  - Starting Health Check Monitor..."
+    bash "${SCRIPTS_DIR}/health-check.sh" &
+fi
+
+# Initial Connection Attempt
+if [ -f "${SCRIPTS_DIR}/failover.sh" ]; then
+    echo "  - Initiating connection..."
+    bash "${SCRIPTS_DIR}/failover.sh" &
+fi
+
 # Monitor processes and keep container alive
 while true; do
     # Check if critical processes are running

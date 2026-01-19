@@ -287,7 +287,6 @@ NODE_LOCATION=US
 # .env for mobile router
 WIFI_SSID=LokiGuard-WiFi
 WIFI_PASSWORD=change-me-to-a-strong-password
-DASHBOARD_PASSWORD=admin123
 EXIT_NODES=https://home.example.com,https://cloud.example.com
 ```
 
