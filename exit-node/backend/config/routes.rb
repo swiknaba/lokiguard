@@ -30,6 +30,13 @@ module Kirei::Routing
         controller: Controllers::Node,
         action: "info",
       ),
+      # Peer registration
+      Route.new(
+        verb: Verb::POST,
+        path: "/register-peer",
+        controller: Controllers::Node,
+        action: "register_peer",
+      ),
     ],
   )
 end

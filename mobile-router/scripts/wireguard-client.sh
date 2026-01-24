@@ -73,7 +73,25 @@ if [ -z "$SERVER_PUBLIC_KEY" ] || [ -z "$SERVER_ENDPOINT" ]; then
     exit 1
 fi
 
-# 2.5 Fetch Node Info for Dashboard
+# 2.5 Register this client with the exit node
+echo "Registering peer with exit node..."
+REGISTER_RESPONSE=$(curl -s -X POST "${API_URL}/register-peer" \
+    -H "Content-Type: application/json" \
+    -d "{\"public_key\":\"${CLIENT_PUBLIC_KEY}\"}" || echo "{}")
+
+ASSIGNED_IP=$(echo "$REGISTER_RESPONSE" | ruby -r json -e 'puts JSON.parse($stdin.read)["assigned_ip"] rescue nil')
+
+if [ -n "$ASSIGNED_IP" ] && [ "$ASSIGNED_IP" != "nil" ]; then
+    echo "Registered! Assigned IP: ${ASSIGNED_IP}"
+    # Use the assigned IP from the server
+    WG_CLIENT_IP="$ASSIGNED_IP"
+else
+    echo "Warning: Could not get assigned IP from server, using default"
+    WG_CLIENT_IP="${WIREGUARD_CLIENT_IP:-10.66.66.2}"
+fi
+export WG_CLIENT_IP
+
+# 2.6 Fetch Node Info for Dashboard
 NODE_INFO_JSON=$(curl -s "${API_URL}/node-info" || echo "{}")
 NODE_NAME=$(echo "$NODE_INFO_JSON" | ruby -r json -e 'puts JSON.parse($stdin.read)["name"] rescue "Unknown"')
 NODE_LOCATION=$(echo "$NODE_INFO_JSON" | ruby -r json -e 'puts JSON.parse($stdin.read)["location"] rescue "?"')

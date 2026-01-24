@@ -24,5 +24,18 @@ module Controllers
 
       render(Oj.dump(result.result, mode: :compat), status: 200)
     end
+
+    # POST /register-peer - Register a WireGuard peer
+    sig { returns(T.anything) }
+    def register_peer
+      public_key = params["public_key"]
+      result = RegisterPeer.call(public_key: public_key)
+
+      if result.success?
+        render(Oj.dump(result.result, mode: :compat), status: 200)
+      else
+        render(Oj.dump({ "errors" => result.errors.map(&:serialize) }, mode: :compat), status: 400)
+      end
+    end
   end
 end

@@ -33,7 +33,7 @@ Implement a Ruby API controller for exit nodes with health checks, key exchange,
 ```json
 {
   "name": "home-node",
-  "location": "US",
+  "location": "DE",
   "protocols": ["wireguard", "v2ray"]
 }
 ```

@@ -162,7 +162,7 @@ Response: { "public_key": "...", "endpoint": "ip:port" }
 
 # /node-info - Node metadata
 GET /node-info
-Response: { "name": "home-node", "location": "US", "protocols": ["wireguard", "v2ray"] }
+Response: { "name": "home-node", "location": "DE", "protocols": ["wireguard", "v2ray"] }
 ```
 
 ### Mobile Router API Discovery

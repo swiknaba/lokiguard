@@ -48,7 +48,7 @@ setInterval(function() {
   "connected": true,
   "exit_node": {
     "name": "home-node",
-    "location": "US"
+    "location": "DE"
   },
   "uptime_seconds": 3600,
   "public_ip": "1.2.3.4",
