@@ -225,10 +225,10 @@ async function verifyPortalLogin() {
 // Initialize
 // =============================================================================
 
-// Fetch version from healthz endpoint (returns git SHA)
+// Fetch version from livez endpoint (returns git SHA)
 async function fetchVersion() {
     try {
-        const response = await fetch(`${API_BASE}/healthz`);
+        const response = await fetch(`${API_BASE}/livez`);
         if (response.ok) {
             const version = await response.text();
             document.getElementById('version').textContent = version.trim() || '--';
