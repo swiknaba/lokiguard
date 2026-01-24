@@ -38,15 +38,21 @@ function updateDashboard(data) {
     const text = indicator.querySelector('.status-text');
 
     // Remove all status classes
-    dot.classList.remove('connected', 'connecting', 'disconnected', 'portal');
+    dot.classList.remove('connected', 'connecting', 'disconnected', 'portal', 'unsecured');
 
     if (data.portal_required) {
         dot.classList.add('portal');
         text.textContent = 'Portal Mode';
         document.getElementById('portal-alert').style.display = 'block';
-    } else if (data.connected) {
+    } else if (data.connected && data.vpn_mode) {
+        // VPN is active and connected
         dot.classList.add('connected');
-        text.textContent = 'Connected';
+        text.textContent = 'VPN Active';
+        document.getElementById('portal-alert').style.display = 'none';
+    } else if (data.connected && !data.vpn_mode) {
+        // Connected to exit node but no VPN tunnel active
+        dot.classList.add('unsecured');
+        text.textContent = 'Unsecured';
         document.getElementById('portal-alert').style.display = 'none';
     } else if (data.status === 'connecting') {
         dot.classList.add('connecting');
@@ -58,10 +64,10 @@ function updateDashboard(data) {
         document.getElementById('portal-alert').style.display = 'none';
     }
 
-    // Update details
+    // Update details - show "⚠️ Unsecured" when no VPN mode
     document.getElementById('vpn-mode').textContent =
         data.vpn_mode === 'fast' ? '⚡ Fast (WireGuard)' :
-            data.vpn_mode === 'stealth' ? '🥷 Stealth (V2Ray)' : '--';
+            data.vpn_mode === 'stealth' ? '🥷 Stealth (V2Ray)' : '⚠️ Select a Mode';
 
     document.getElementById('exit-node').textContent =
         data.exit_node?.name || '--';
