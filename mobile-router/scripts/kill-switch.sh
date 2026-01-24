@@ -57,6 +57,8 @@ iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
 # Allow traffic to local LAN (responses to dashboard/DHCP/DNS)
 iptables -A OUTPUT -o br0 -j ACCEPT
 iptables -A OUTPUT -o wlan1 -j ACCEPT
+# Also allow eth0 for Docker bridge network (simulation mode)
+iptables -A OUTPUT -o eth0 -j ACCEPT
 
 # Allow traffic required to establish VPN connection (UDP/51820 for WireGuard, etc)
 # This needs to be dynamic based on the upstream interface (wlan0)
