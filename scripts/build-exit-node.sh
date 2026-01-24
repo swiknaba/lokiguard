@@ -2,22 +2,26 @@
 set -e
 
 #
-# LokiGuard Exit Node - Build and Start
-# Builds containers with current git SHA for version tracking
+# LokiGuard Exit Node - Build Docker Images
+# Builds containers locally with current git SHA for version tracking
 #
 
 SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$SCRIPT_DIR/exit-node"
 
+GREEN='\033[0;32m'
+NC='\033[0m'
+log() { echo -e "${GREEN}[BUILD]${NC} $1"; }
+
 # Get current git SHA
 export GIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "dev")
 
-echo "[BUILD] Building LokiGuard Exit Node..."
-echo "[BUILD] Version: $GIT_SHA"
+log "Building LokiGuard Exit Node..."
+log "Version: $GIT_SHA"
 
-# Build and start
-docker compose up -d --build "$@"
+# Build images
+docker compose build "$@"
 
-echo "[BUILD] Exit node started!"
-echo "[BUILD] API: http://localhost:8080"
-echo "[BUILD] WireGuard: UDP 51820"
+log "Build complete!"
+log "Images built:"
+docker images | grep lokiguard/exit-node | head -5
