@@ -16,3 +16,5 @@ we have a server running on "exit.example.com" which is the exit node.
 Link to Hetzner: https://console.hetzner.com/
 
 => make sure to power off the machine when not using it.
+
+Use your deployment SSH key.1password.com/open/i?a=PBBFARS6Q5EOXC5WXOS6TQFRMQ&v=oa7fc4gu5ka2mjpzceexnx3yoq&i=kuuz2ihw4ihjann3eygh5dwwkm&h=my.1password.com
