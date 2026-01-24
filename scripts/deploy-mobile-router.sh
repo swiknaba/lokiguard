@@ -33,18 +33,19 @@ scp "$SCRIPT_DIR/build/image.tar" "$PI_USER@$PI_HOST:~/lokiguard-image.tar"
 log "Loading image on Pi..."
 ssh "$PI_USER@$PI_HOST" "docker load < ~/lokiguard-image.tar && rm ~/lokiguard-image.tar"
 
-# 3. Sync configuration files
+# 3. Sync configuration files and scripts
 log "Syncing configuration files..."
 rsync -avz --progress \
     --exclude '.git' \
+    --exclude 'build' \
+    --exclude 'exit-node' \
     --exclude 'node_modules' \
     --exclude '__pycache__' \
     --exclude 'vendor' \
-    --exclude 'backend' \
-    --exclude 'frontend' \
     --exclude '*.tar.gz' \
     --exclude '*.img.gz' \
-    "$SCRIPT_DIR/mobile-router/" "$PI_USER@$PI_HOST:~/lokiguard/mobile-router/"
+    --exclude '.DS_Store' \
+    "$SCRIPT_DIR/" "$PI_USER@$PI_HOST:~/lokiguard/"
 
 log "Configuration synced!"
 
