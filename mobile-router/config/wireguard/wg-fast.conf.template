@@ -1,7 +1,7 @@
 [Interface]
 PrivateKey = ${PRIVATE_KEY}
 Address = ${WG_CLIENT_IP}/32
-DNS = ${DNS_SERVER:-1.1.1.1}
+# DNS is handled by dnsmasq, not wg-quick (avoids resolvconf issues in containers)
 
 [Peer]
 PublicKey = ${SERVER_PUBLIC_KEY}
