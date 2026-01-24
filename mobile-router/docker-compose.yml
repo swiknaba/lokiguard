@@ -26,9 +26,9 @@ services:
     restart: always
     # Privileged mode required for network configuration
     privileged: true
-    # network_mode: host
-    ports:
-      - "8080:8080"
+    # Host networking required to access wlan0/wlan1 interfaces
+    network_mode: host
+    # ports not needed with host networking - dashboard on 8080
     cap_add:
       - NET_ADMIN
       - SYS_MODULE
