@@ -60,10 +60,29 @@ if [ -n "$PI_HOST" ] && [ "$PI_HOST" != "skip" ]; then
     ssh "$PI_USER@$PI_HOST" "docker load < ~/lokiguard-image.tar && rm ~/lokiguard-image.tar"
     
     log "Image loaded on Pi!"
+    
+    # Sync configuration files (docker-compose, .env.example, scripts)
+    log "Syncing configuration files..."
+    rsync -avz --progress \
+        --exclude '.git' \
+        --exclude 'node_modules' \
+        --exclude '__pycache__' \
+        --exclude 'vendor' \
+        --exclude 'backend' \
+        --exclude 'frontend' \
+        --exclude '*.tar.gz' \
+        --exclude '*.img.gz' \
+        "$SCRIPT_DIR/mobile-router/" "$PI_USER@$PI_HOST:~/lokiguard/mobile-router/"
+    
+    log "Configuration synced!"
+    
+    # Restart container with new config
+    log "Restarting container..."
+    ssh "$PI_USER@$PI_HOST" "cd ~/lokiguard/mobile-router && docker compose down && docker compose up -d"
+    
+    log "Container restarted!"
 fi
 
 log ""
-log "To start the container on the Pi:"
-log "  ssh $PI_USER@$PI_HOST"
-log "  cd ~/lokiguard/mobile-router"
-log "  docker compose up -d"
+log "Mobile Router deployed to $PI_HOST"
+log "Dashboard: http://$PI_HOST:8080"
