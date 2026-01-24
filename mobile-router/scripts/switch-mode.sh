@@ -6,8 +6,41 @@ MODE=$1
 SCRIPTS_DIR="/opt/lokiguard/scripts"
 WG_CLIENT_SCRIPT="${SCRIPTS_DIR}/wireguard-client.sh"
 KILL_SWITCH_SCRIPT="${SCRIPTS_DIR}/kill-switch.sh"
+CURRENT_NODE_FILE="/var/run/lokiguard/current-node-url"
+RESOLVED_IP_FILE="/var/run/lokiguard/resolved-ip"
 
 echo "Switching to mode: ${MODE}"
+
+# 0. Pre-resolve DNS BEFORE kill switch (while network is still open)
+# Get the exit node URL (host:port format)
+EXIT_NODE_URL=""
+if [ -f "$CURRENT_NODE_FILE" ]; then
+    EXIT_NODE_URL=$(cat "$CURRENT_NODE_FILE")
+fi
+if [ -z "$EXIT_NODE_URL" ]; then
+    EXIT_NODE_URL=$(echo "$EXIT_NODES" | cut -d',' -f1)
+fi
+
+if [ -n "$EXIT_NODE_URL" ]; then
+    # Extract hostname from host:port
+    HOSTNAME=$(echo "$EXIT_NODE_URL" | cut -d':' -f1)
+    PORT=$(echo "$EXIT_NODE_URL" | cut -d':' -f2)
+    
+    # Resolve DNS now while network is open
+    echo "Pre-resolving DNS for ${HOSTNAME}..."
+    RESOLVED_IP=$(getent hosts "$HOSTNAME" 2>/dev/null | awk '{print $1}' | head -1)
+    
+    if [ -n "$RESOLVED_IP" ]; then
+        echo "  Resolved ${HOSTNAME} -> ${RESOLVED_IP}"
+        # Save resolved IP for later use
+        echo "${RESOLVED_IP}:${PORT}" > "$RESOLVED_IP_FILE"
+        # Also update the current node URL with the IP
+        echo "${RESOLVED_IP}:${PORT}" > "$CURRENT_NODE_FILE"
+        export EXIT_NODE_API_URL="${RESOLVED_IP}:${PORT}"
+    else
+        echo "  Warning: Could not resolve ${HOSTNAME}, will try with hostname"
+    fi
+fi
 
 # 1. Reset Firewall to Safe State (Kill Switch)
 if [ -f "$KILL_SWITCH_SCRIPT" ]; then
