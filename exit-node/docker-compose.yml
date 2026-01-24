@@ -125,6 +125,7 @@ services:
     volumes:
       - api-data:/data
       - wireguard-data:/wireguard:ro
+      - v2ray-data:/v2ray:ro
     ports:
       - "${API_PORT:-8080}:8080"
     networks:
