@@ -1,5 +1,3 @@
-version: "3.8"
-
 # LokiGuard Mobile Router
 # Single monolithic container with all services
 
