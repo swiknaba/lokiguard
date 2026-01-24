@@ -100,3 +100,9 @@ authorized_keys
 # Metrics and state files
 /var/
 *.pid
+*.img.gz
+*.tar.gz
+*.bin
+*.elf
+*.dat
+*.dtb

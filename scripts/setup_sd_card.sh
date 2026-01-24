@@ -1,9 +1,9 @@
 #!/bin/bash
 set -e
 
-# Configuration
-ALPINE_URL="https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/aarch64/alpine-rpi-3.23.2-aarch64.img.gz"
-IMG_NAME="alpine-rpi-3.23.2-aarch64.img.gz"
+# Configuration - TARBALL METHOD (per Alpine Wiki)
+ALPINE_URL="https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/aarch64/alpine-rpi-3.23.2-aarch64.tar.gz"
+TARBALL_NAME="alpine-rpi-3.23.2-aarch64.tar.gz"
 SCRIPT_DIR="$(dirname "$0")"
 ENV_FILE="$SCRIPT_DIR/.env"
 
@@ -11,7 +11,7 @@ ENV_FILE="$SCRIPT_DIR/.env"
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 YELLOW='\033[1;33m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
 log() { echo -e "${GREEN}[SETUP]${NC} $1"; }
 warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
@@ -41,7 +41,6 @@ if [[ ! "$DISK_ID" =~ ^disk[0-9]+$ ]]; then
 fi
 
 TARGET_DEV="/dev/$DISK_ID"
-RAW_TARGET_DEV="/dev/r$DISK_ID"
 
 log "You selected: $TARGET_DEV"
 diskutil info "$TARGET_DEV" | grep "Device / Media Name" || true
@@ -54,73 +53,63 @@ if [ "$CONFIRM" != "YES" ]; then
     error "Aborted by user."
 fi
 
-# 3. Download Alpine
-if [ ! -f "$IMG_NAME" ]; then
-    log "Downloading Alpine Linux..."
-    curl -L -o "$IMG_NAME" "$ALPINE_URL"
+# 3. Format Disk (FAT32 MBR)
+log "Formatting disk to FAT32 (MBR)..."
+diskutil eraseDisk FAT32 PIBOOT MBRFormat "$TARGET_DEV"
+
+# 4. Download Alpine Tarball
+if [ ! -f "$TARBALL_NAME" ]; then
+    log "Downloading Alpine Linux Tarball..."
+    curl -L -o "$TARBALL_NAME" "$ALPINE_URL"
 else
-    log "Using cached Alpine image: $IMG_NAME"
+    log "Using cached Alpine tarball: $TARBALL_NAME"
 fi
 
-# 4. Flash Image
-log "Unmounting disk..."
-diskutil unmountDisk "$TARGET_DEV" || true
-
-log "Flashing image to SD card (this requires sudo)..."
-# Using gzip -dc to decompress on the fly and dd to write
-gzip -dc "$IMG_NAME" | sudo dd of="$RAW_TARGET_DEV" bs=4m status=progress
-
-log "Flashing complete."
-# We used to eject, but that makes the disk disappear on macOS until re-inserted.
-# Instead, we force unmount to ensure clean state, then trigger a refresh.
-diskutil unmountDisk "$TARGET_DEV" || true
-sleep 2
-
-# Refresh partition table info
-diskutil list "$TARGET_DEV" > /dev/null
-
-# Try to mount the boot partition (partition 1)
-log "Mounting boot partition..."
-diskutil mount "${DISK_ID}s1"
-
-# Find the mount point
-# diskutil info provides a cleaner way to get the specific mount point, handling spaces better.
-MOUNT_POINT=$(diskutil info "${DISK_ID}s1" | grep "Mount Point" | sed 's/.*Mount Point: *//')
-
-if [ -z "$MOUNT_POINT" ]; then
-    # Fallback: check if it's mounted at all
-    warn "Partition ${DISK_ID}s1 does not seem to be mounted. Attempting to mount..."
-    diskutil mount "${DISK_ID}s1"
-    MOUNT_POINT=$(diskutil info "${DISK_ID}s1" | grep "Mount Point" | sed 's/.*Mount Point: *//')
+# 5. Determine Mount Point
+MOUNT_POINT="/Volumes/PIBOOT"
+if [ ! -d "$MOUNT_POINT" ]; then
+    log "Waiting for disk to mount..."
+    sleep 3
 fi
 
-if [ -z "$MOUNT_POINT" ]; then
-    warn "Could not automatically detect mount point. Please specify where the SD card boot partition is mounted."
-    read -p "Mount point (e.g. /Volumes/NO NAME): " MOUNT_POINT
+if [ ! -d "$MOUNT_POINT" ]; then
+    error "Mount point $MOUNT_POINT not found. Format might have failed."
 fi
 
-log "SD Card mounted at: $MOUNT_POINT"
+log "Installing Alpine to $MOUNT_POINT..."
+tar -xzf "$TARBALL_NAME" -C "$MOUNT_POINT" --no-same-owner
 
-# 5. Create Configuration Overlay
+# 6. Create usercfg.txt (headless Pi Zero W config per Alpine wiki)
+log "Creating usercfg.txt for headless operation..."
+cat > "$MOUNT_POINT/usercfg.txt" <<EOF
+# Headless Pi Zero 2 W configuration
+gpu_mem=16
+enable_uart=1
+dtparam=audio=off
+EOF
+
+# 7. Create Configuration Overlay
 log "Creating configuration overlay..."
 OVERLAY_TMP=$(mktemp -d)
 WORK_DIR="$OVERLAY_TMP/overlay"
 mkdir -p "$WORK_DIR/etc/network"
 mkdir -p "$WORK_DIR/etc/wpa_supplicant"
-mkdir -p "$WORK_DIR/etc/ssh"
 mkdir -p "$WORK_DIR/root/.ssh"
 mkdir -p "$WORK_DIR/etc/runlevels/default"
 mkdir -p "$WORK_DIR/etc/runlevels/boot"
 
-# Networking
+# Networking - use wpa-conf directive
 cat > "$WORK_DIR/etc/network/interfaces" <<EOF
 auto lo
 iface lo inet loopback
 
 auto wlan0
 iface wlan0 inet dhcp
+    pre-up wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant/wpa_supplicant.conf
+    post-down killall -q wpa_supplicant || true
 EOF
 
+# WPA Supplicant config
 cat > "$WORK_DIR/etc/wpa_supplicant/wpa_supplicant.conf" <<EOF
 country=${WIFI_COUNTRY:-DE}
 ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev
@@ -129,97 +118,46 @@ update_config=1
 network={
     ssid="$WIFI_SSID"
     psk="$WIFI_PASSWORD"
+    key_mgmt=WPA-PSK
 }
 EOF
 
-# SSH Keys
-log "Fetching SSH keys..."
-ALL_KEYS=""
-for user in $GITHUB_USERNAMES; do
-    log "Creating keys for $user..."
-    KEYS=$(curl -s "https://github.com/$user.keys")
+# SSH Keys (same pattern as your entrypoint.sh)
+log "Fetching SSH keys from GitHub..."
+AUTHORIZED_KEYS=""
+for usr in $GITHUB_USERNAMES; do
+    KEYS=$(curl -s "https://github.com/$usr.keys")
+    KEY_COUNT=$(echo "$KEYS" | wc -w | xargs)
+    log "Fetched $KEY_COUNT keys for user '$usr'"
+    
     if [ -n "$KEYS" ]; then
-        ALL_KEYS="$ALL_KEYS
-# GitHub user: $user
-$KEYS"
+        # Alpine/POSIX compliant way (from your entrypoint.sh)
+        comment="# github.com/$usr"
+        keys_block="$comment
+$KEYS
+
+"
+        AUTHORIZED_KEYS="${AUTHORIZED_KEYS}${keys_block}"
     else
-        warn "No keys found for GitHub user: $user"
+        warn "No keys found for GitHub user: $usr"
     fi
 done
 
-if [ -n "$ALL_KEYS" ]; then
-    echo "$ALL_KEYS" > "$WORK_DIR/root/.ssh/authorized_keys"
+if [ -n "$AUTHORIZED_KEYS" ]; then
+    echo "$AUTHORIZED_KEYS" > "$WORK_DIR/root/.ssh/authorized_keys"
     chmod 700 "$WORK_DIR/root/.ssh"
     chmod 600 "$WORK_DIR/root/.ssh/authorized_keys"
+    log "SSH keys written to authorized_keys"
 else
     warn "No SSH keys were added! You won't be able to log in."
 fi
 
-# Enable Services (Symlinks)
-# In an overlay, we simulate the /etc structure.
-# Alpine uses openrc. Enabling a service is usually `rc-update add`, which creates symlinks.
-# We create these symlinks manually in the overlay.
-
-# sshd -> default
+# Enable Services (per Alpine wiki for Pi Zero W)
+# sshd -> default (port 22 open)
 ln -s /etc/init.d/sshd "$WORK_DIR/etc/runlevels/default/sshd"
-# wpa_supplicant -> boot (needs to be early for network) or default? Usually boot for wireless.
-# Let's put wpa_supplicant in boot to ensure it's up for networking
-ln -s /etc/init.d/wpa_supplicant "$WORK_DIR/etc/runlevels/boot/wpa_supplicant"
-# networking -> boot
+
+# networking -> boot (will start after wpa_supplicant due to dependencies)
 ln -s /etc/init.d/networking "$WORK_DIR/etc/runlevels/boot/networking"
-# local -> default (to run our debug script)
-ln -s /etc/init.d/local "$WORK_DIR/etc/runlevels/default/local"
-
-# Debug Script (writes to SD card boot partition)
-mkdir -p "$WORK_DIR/etc/local.d"
-cat > "$WORK_DIR/etc/local.d/debug.start" <<EOF
-#!/bin/sh
-
-# Wait a moment for things to settle
-sleep 10
-
-# Mount the boot partition (FAT32) to write logs
-# RPi SD card boot partition is typically mmcblk0p1
-mkdir -p /media/sd-boot
-mount /dev/mmcblk0p1 /media/sd-boot || mount /dev/mmcblk0 /media/sd-boot
-
-LOGFILE="/media/sd-boot/alpine-debug.log"
-
-echo "========================================" >> \$LOGFILE
-echo "Boot at \$(date)" >> \$LOGFILE
-echo "========================================" >> \$LOGFILE
-
-echo "[NETWORK INTERFACES]" >> \$LOGFILE
-ip addr >> \$LOGFILE 2>&1
-echo "" >> \$LOGFILE
-
-echo "[WPA SUPPLICANT STATUS]" >> \$LOGFILE
-wpa_cli status >> \$LOGFILE 2>&1
-echo "" >> \$LOGFILE
-
-echo "[WPA CONFIG CHECK]" >> \$LOGFILE
-cat /etc/wpa_supplicant/wpa_supplicant.conf >> \$LOGFILE 2>&1
-echo "" >> \$LOGFILE
-
-echo "[SERVICE STATUS]" >> \$LOGFILE
-rc-status >> \$LOGFILE 2>&1
-echo "" >> \$LOGFILE
-
-echo "[DMESG TAIL]" >> \$LOGFILE
-dmesg | tail -n 100 >> \$LOGFILE 2>&1
-echo "" >> \$LOGFILE
-
-# Ping check
-echo "[PING TEST]" >> \$LOGFILE
-ping -c 2 1.1.1.1 >> \$LOGFILE 2>&1
-
-echo "========================================" >> \$LOGFILE
-echo "End Log" >> \$LOGFILE
-
-sync
-umount /media/sd-boot
-EOF
-chmod +x "$WORK_DIR/etc/local.d/debug.start"
 
 # Pack Overlay
 log "Packing overlay..."
@@ -228,28 +166,14 @@ cd "$WORK_DIR"
 tar -czf "$OVERLAY_TMP/headless.apkovl.tar.gz" *
 cd "$CUR_DIR"
 
-# Copy to SD Card
+# Copy Overlay to SD Card
 log "Installing overlay to SD card..."
 cp "$OVERLAY_TMP/headless.apkovl.tar.gz" "$MOUNT_POINT/"
 
-# WORKAROUND: Pi Zero 2 W AArch64 often fails with provided DTB.
-# Using Pi 3B DTB is a known fix.
-if [ -f "$MOUNT_POINT/bcm2710-rpi-3-b.dtb" ]; then
-    log "Applying Pi Zero 2 W DTB workaround (copying Pi 3B DTB)..."
-    cp "$MOUNT_POINT/bcm2710-rpi-3-b.dtb" "$MOUNT_POINT/bcm2710-rpi-zero-2-w.dtb"
-fi
-
-# Basic cleanup
+# Cleanup
 rm -rf "$OVERLAY_TMP"
 
-# 6. Safety Check
-if [ -f "$MOUNT_POINT/headless.apkovl.tar.gz" ]; then
-    log "Overlay successfully installed."
-else
-    error "Failed to copy overlay file!"
-fi
-
-# 7. Unmount
+# 8. Unmount
 log "Unmounting..."
 diskutil unmountDisk force "$TARGET_DEV" || true
 
@@ -257,4 +181,3 @@ log "SUCCESS! The SD card is ready."
 log "Insert it into your Raspberry Pi Zero 2 W."
 log "It should connect to '$WIFI_SSID' and be accessible via SSH."
 log "Try: ssh root@<IP_ADDRESS>"
-
