@@ -92,7 +92,7 @@ function updateDashboard(data) {
         document.getElementById('sys-cpu').textContent = data.system_info.cpu || '--';
         document.getElementById('sys-mem').textContent = data.system_info.mem || '--';
         document.getElementById('sys-load').textContent = data.system_info.load || '--';
-        
+
         // Power/throttle status with color coding
         const powerEl = document.getElementById('sys-power');
         const throttled = data.system_info.throttled || '--';
@@ -225,8 +225,22 @@ async function verifyPortalLogin() {
 // Initialize
 // =============================================================================
 
-// Initial fetch
-fetchStatus();
+// Fetch version from healthz endpoint (returns git SHA)
+async function fetchVersion() {
+    try {
+        const response = await fetch(`${API_BASE}/healthz`);
+        if (response.ok) {
+            const version = await response.text();
+            document.getElementById('version').textContent = version.trim() || '--';
+        }
+    } catch (error) {
+        console.error('Failed to fetch version:', error);
+    }
+}
 
-// Poll every 5 seconds
+// Initial fetches
+fetchStatus();
+fetchVersion();
+
+// Poll status every 5 seconds
 setInterval(fetchStatus, 5000);
