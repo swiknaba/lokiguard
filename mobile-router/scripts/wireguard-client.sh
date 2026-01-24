@@ -16,7 +16,7 @@ if [ -f "$CURRENT_NODE_FILE" ]; then
     fi
 fi
 
-MAX_RETRIES=30
+MAX_RETRIES=10
 
 echo "=== LokiGuard Mobile Router: WireGuard Client Setup ==="
 

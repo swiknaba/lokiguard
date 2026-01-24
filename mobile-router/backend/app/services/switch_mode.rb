@@ -17,19 +17,19 @@ class SwitchMode
 
     MobileRouterApi.config.logger.info("Switching VPN mode to: #{mode}")
 
-    # Execute the mode switch script
-    success = system("#{SCRIPTS_PATH}/switch-mode.sh", mode)
+    # Save current mode immediately
+    File.write(CURRENT_MODE_FILE, mode)
 
-    if success
-      # Save current mode
-      File.write(CURRENT_MODE_FILE, mode)
+    # Execute the mode switch script ASYNCHRONOUSLY to avoid blocking the API
+    # The script can take 30-60 seconds due to WireGuard retries
+    pid = spawn("#{SCRIPTS_PATH}/switch-mode.sh", mode,
+      out: "/var/log/lokiguard/switch-mode.log",
+      err: "/var/log/lokiguard/switch-mode.log"
+    )
+    Process.detach(pid)
 
-      MobileRouterApi.config.logger.info("Mode switched successfully to: #{mode}")
-      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: { mode: mode, status: "switching" })
-    else
-      MobileRouterApi.config.logger.error("Failed to switch mode to: #{mode}")
-      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "switch_failed", detail: "Failed to switch mode")])
-    end
+    MobileRouterApi.config.logger.info("Mode switch initiated (pid: #{pid})")
+    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: { mode: mode, status: "switching" })
   rescue StandardError => e
     MobileRouterApi.config.logger.error("Mode switch error: #{e.message}")
     Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "switch_failed", detail: "Mode switch failed: #{e.message}")])

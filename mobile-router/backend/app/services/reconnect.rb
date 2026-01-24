@@ -20,16 +20,15 @@ class Reconnect
                      ENV.fetch("DEFAULT_MODE", "fast")
                    end
 
-    # Execute reconnect by re-running the mode switch
-    success = system("#{SCRIPTS_PATH}/switch-mode.sh", current_mode)
+    # Execute reconnect ASYNCHRONOUSLY to avoid blocking the API
+    pid = spawn("#{SCRIPTS_PATH}/switch-mode.sh", current_mode,
+      out: "/var/log/lokiguard/switch-mode.log",
+      err: "/var/log/lokiguard/switch-mode.log"
+    )
+    Process.detach(pid)
 
-    if success
-      MobileRouterApi.config.logger.info("Reconnect initiated for mode: #{current_mode}")
-      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: { status: "reconnecting", mode: current_mode })
-    else
-      MobileRouterApi.config.logger.error("Reconnect failed")
-      Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "reconnect_failed", detail: "Reconnect failed")])
-    end
+    MobileRouterApi.config.logger.info("Reconnect initiated for mode: #{current_mode} (pid: #{pid})")
+    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: { status: "reconnecting", mode: current_mode })
   rescue StandardError => e
     MobileRouterApi.config.logger.error("Reconnect error: #{e.message}")
     Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [Kirei::Errors::JsonApiError.new(code: "reconnect_failed", detail: "Reconnect failed: #{e.message}")])
