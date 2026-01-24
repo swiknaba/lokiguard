@@ -9,3 +9,10 @@ This directory contains the implementation for the Exit Node, which serves as th
 *   **bastion-ssh/**: A hardened SSH jump host for emergency access.
 *   **backend/**: Recent Ruby API (Kirei) for health checks and key exchange.
 *   **nginx/**: Reverse proxy for the Backend (HTTPS).
+
+## Hetzner
+
+we have a server running on "exit.example.com" which is the exit node. 
+Link to Hetzner: https://console.hetzner.com/projects/13211590/servers/118239775/overview
+
+=> make sure to power off the machine when not using it.
