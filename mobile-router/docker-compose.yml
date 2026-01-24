@@ -16,12 +16,14 @@ services:
   # All-in-one container: networking, VPN clients, web dashboard
   # =============================================================================
   lokiguard-router:
+    # Use pre-built image from Mac (cross-compiled via scripts/build.sh)
+    # To build locally on Pi instead: docker compose build
+    image: lokiguard-mobile-router:${GIT_SHA:-latest}
     build:
       context: .
       dockerfile: Dockerfile
       args:
         GIT_SHA: ${GIT_SHA:-unknown}
-    image: lokiguard/mobile-router:${GIT_SHA:-latest}
     container_name: lokiguard-router
     restart: always
     # Privileged mode required for network configuration
