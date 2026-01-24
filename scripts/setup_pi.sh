@@ -56,7 +56,14 @@ sudo apt-get install -y \
     git \
     curl
 
-# 5. Clone LokiGuard repo (or use existing)
+# 5. Disable host-level dnsmasq (LokiGuard container runs its own)
+# With network_mode: host, we need to prevent conflicts
+log "Disabling host dnsmasq service (container will run its own)..."
+sudo systemctl stop dnsmasq 2>/dev/null || true
+sudo systemctl disable dnsmasq 2>/dev/null || true
+log "Host dnsmasq disabled"
+
+# 6. Clone LokiGuard repo (or use existing)
 LOKIGUARD_DIR="$HOME/lokiguard"
 if [ -d "$LOKIGUARD_DIR" ]; then
     log "LokiGuard directory exists, pulling latest..."
