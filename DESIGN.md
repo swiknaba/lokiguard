@@ -26,7 +26,7 @@
 
 ## Data Flow
 
-1.  **Connection**: User connects devices to `LokiGuard-WiFi` (wlan1).
+1.  **Connection**: User connects devices to `lokiguard` (wlan1).
 2.  **Dashboard**: User accesses the Frontend (Vue/JS) to select mode (Fast/Stealth) and connect to upstream WiFi.
 3.  **backend**: The Frontend communicates with the local Ruby Backend to configure networking.
 4.  **Tunneling**:

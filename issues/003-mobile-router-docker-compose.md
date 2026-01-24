@@ -23,7 +23,7 @@ Create Docker Compose configuration for the mobile router with a monolithic cont
 - Persistent volumes for configuration
 
 ### Network Services
-- `hostapd`: Broadcast "LokiGuard-WiFi" on wlan1
+- `hostapd`: Broadcast "lokiguard" on wlan1
 - `dnsmasq`: DHCP (192.168.4.2-192.168.4.100), DNS (1.1.1.1)
 - `wpa_supplicant`: Connect to hotel WiFi on wlan0
 - `iptables`: NAT rules and traffic routing

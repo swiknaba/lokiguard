@@ -37,7 +37,7 @@ services:
     #  - net.ipv4.conf.all.src_valid_mark=1
     environment:
       # WiFi Hotspot
-      - WIFI_SSID=${WIFI_SSID:-LokiGuard-WiFi}
+      - WIFI_SSID=${WIFI_SSID:-lokiguard}
       - WIFI_PASSWORD=${WIFI_PASSWORD:-change-me-to-a-strong-password}
       - WIFI_CHANNEL=${WIFI_CHANNEL:-6}
       # Dashboard

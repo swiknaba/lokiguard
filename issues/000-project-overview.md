@@ -117,7 +117,7 @@ LokiGuard is a portable Raspberry Pi-based VPN router that creates secure tunnel
 ```
 [Hotel WiFi] → [wlan0] → [Raspberry Pi] → [VPN Tunnel] → [Exit Node] → [Internet]
                              ↓
-[Client Devices] → [wlan1/LokiGuard-WiFi] → [Same Tunnel]
+[Client Devices] → [wlan1/lokiguard] → [Same Tunnel]
 ```
 
 ### Exit Nodes

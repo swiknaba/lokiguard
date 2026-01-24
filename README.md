@@ -10,7 +10,7 @@ A portable Raspberry Pi-based VPN router that creates secure tunnels through sel
 ┌─────────────────┐     ┌────────────────────────┐     ┌───────────────┐
 │  Client Devices │     │     Mobile Router      │     │   Exit Node   │
 │ (Phone, Laptop) │ ──▶ │    (Raspberry Pi)      │ ──▶ │ (Home/Cloud)  │ ──▶ Internet
-│                 │WiFi │  LokiGuard-WiFi        │ VPN │               │
+│                 │WiFi │  lokiguard        │ VPN │               │
 └─────────────────┘     └────────────────────────┘     └───────────────┘
                               │
                               ▼
@@ -49,7 +49,7 @@ cp .env.example .env
 docker-compose up -d
 ```
 
-Then connect to "LokiGuard-WiFi" and access the dashboard at http://192.168.4.1:8080
+Then connect to "lokiguard" and access the dashboard at http://192.168.4.1:8080
 
 ### Build with Version Information
 

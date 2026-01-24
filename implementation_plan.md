@@ -68,7 +68,7 @@ A dual-WiFi portable Raspberry Pi router that creates secure tunnels through sel
 
 ### WiFi Setup on Mobile Router
 - **wlan0**: Connects to hotel/public WiFi or ethernet for internet access
-- **wlan1**: Broadcasts single SSID "LokiGuard-WiFi"
+- **wlan1**: Broadcasts single SSID "lokiguard"
 - **Mode Selection**: Users switch between Fast/Stealth via web dashboard (192.168.4.1:8080)
 
 ### Network Flow
@@ -130,7 +130,7 @@ services:
 
 ### Key Services Inside Container
 1. **Network Services**:
-   - `hostapd`: Broadcasts "LokiGuard-WiFi"
+   - `hostapd`: Broadcasts "lokiguard"
    - `dnsmasq`: DHCP (192.168.4.2-192.168.4.100), DNS (1.1.1.1)
    - `wpa_supplicant`: Connects to hotel WiFi
 
@@ -285,7 +285,7 @@ NODE_LOCATION=EU
 ### Mobile Router Environment
 ```env
 # .env for mobile router
-WIFI_SSID=LokiGuard-WiFi
+WIFI_SSID=lokiguard
 WIFI_PASSWORD=change-me-to-a-strong-password
 EXIT_NODES=https://home.example.com,https://cloud.example.com
 ```
