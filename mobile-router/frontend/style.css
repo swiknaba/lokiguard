@@ -296,7 +296,7 @@ footer {
 /* System Grid */
 .system-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
     text-align: center;
 }
@@ -305,6 +305,10 @@ footer {
     background: rgba(255, 255, 255, 0.05);
     padding: 10px;
     border-radius: 8px;
+}
+
+.system-item-wide {
+    grid-column: span 2;
 }
 
 .system-item .label {

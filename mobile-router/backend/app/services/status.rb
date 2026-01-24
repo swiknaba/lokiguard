@@ -144,8 +144,74 @@ class Status
       load_avg = File.read("/proc/loadavg").split.first
     end
 
-    { temp: temp, mem: mem, load: load_avg }
+    # CPU usage percentage (from /proc/stat)
+    cpu = read_cpu_usage
+
+    # Throttling status (Pi-specific)
+    throttled = read_throttle_status
+
+    { temp: temp, mem: mem, load: load_avg, cpu: cpu, throttled: throttled }
   rescue StandardError
-    { temp: nil, mem: nil, load: nil }
+    { temp: nil, mem: nil, load: nil, cpu: nil, throttled: nil }
+  end
+
+  sig { returns(T.nilable(String)) }
+  private_class_method def self.read_cpu_usage
+    # Read CPU stats twice with a small delay to calculate usage
+    return nil unless File.exist?("/proc/stat")
+
+    stat1 = File.readlines("/proc/stat").first
+    return nil unless stat1
+
+    # Parse: cpu user nice system idle iowait irq softirq steal guest guest_nice
+    parts1 = stat1.split[1..].map(&:to_i)
+    return nil if parts1.empty?
+
+    idle1 = parts1[3] + parts1[4] # idle + iowait
+    total1 = parts1.sum
+
+    sleep(0.1)
+
+    stat2 = File.readlines("/proc/stat").first
+    return nil unless stat2
+
+    parts2 = stat2.split[1..].map(&:to_i)
+    idle2 = parts2[3] + parts2[4]
+    total2 = parts2.sum
+
+    idle_delta = idle2 - idle1
+    total_delta = total2 - total1
+
+    return "0%" if total_delta == 0
+
+    usage = ((1.0 - idle_delta.to_f / total_delta) * 100).round
+    "#{usage}%"
+  rescue StandardError
+    nil
+  end
+
+  sig { returns(T.nilable(String)) }
+  private_class_method def self.read_throttle_status
+    # Pi-specific: vcgencmd get_throttled returns hex flags
+    # Bit meanings: 0=under-voltage, 1=arm freq capped, 2=throttled, 3=soft temp limit
+    output = `vcgencmd get_throttled 2>/dev/null`.strip
+    return nil if output.empty?
+
+    # Parse "throttled=0x0" format
+    match = output.match(/throttled=(0x[0-9a-fA-F]+)/)
+    return "OK" unless match
+
+    hex_value = match[1].to_i(16)
+    return "OK" if hex_value == 0
+
+    issues = []
+    issues << "Under-voltage" if (hex_value & 0x1) != 0
+    issues << "Freq-capped" if (hex_value & 0x2) != 0
+    issues << "Throttled" if (hex_value & 0x4) != 0
+    issues << "Temp-limit" if (hex_value & 0x8) != 0
+
+    issues.empty? ? "OK" : issues.join(", ")
+  rescue StandardError
+    nil
   end
 end
