@@ -44,8 +44,8 @@ TARGET_DEV="/dev/$DISK_ID"
 RAW_TARGET_DEV="/dev/r$DISK_ID"
 
 log "You selected: $TARGET_DEV"
-diskutil info "$TARGET_DEV" | grep "Device / Media Name"
-diskutil info "$TARGET_DEV" | grep "Total Size"
+diskutil info "$TARGET_DEV" | grep "Device / Media Name" || true
+diskutil info "$TARGET_DEV" | grep "Disk Size" || diskutil info "$TARGET_DEV" | grep "Total Size" || true
 
 echo ""
 warn "WARNING: ALL DATA ON $TARGET_DEV WILL BE ERASED PERMANENTLY."
@@ -70,13 +70,18 @@ log "Flashing image to SD card (this requires sudo)..."
 # Using gzip -dc to decompress on the fly and dd to write
 gzip -dc "$IMG_NAME" | sudo dd of="$RAW_TARGET_DEV" bs=4m status=progress
 
-log "Flashing complete. Remounting..."
-# Eject and remount to ensure the OS sees the new partitions
-diskutil eject "$TARGET_DEV"
+log "Flashing complete."
+# We used to eject, but that makes the disk disappear on macOS until re-inserted.
+# Instead, we force unmount to ensure clean state, then trigger a refresh.
+diskutil unmountDisk "$TARGET_DEV" || true
 sleep 2
-# Try to mount. The first partition usually auto-mounts on macOS, but we force it if not.
-# Alpine image partition 1 is FAT32 (boot).
-diskutil mountCheck="$TARGET_DEV"s1 || diskutil mount "${DISK_ID}s1"
+
+# Refresh partition table info
+diskutil list "$TARGET_DEV" > /dev/null
+
+# Try to mount the boot partition (partition 1)
+log "Mounting boot partition..."
+diskutil mount "${DISK_ID}s1"
 
 # Find the mount point
 # diskutil info provides a cleaner way to get the specific mount point, handling spaces better.
@@ -117,7 +122,7 @@ iface wlan0 inet dhcp
 EOF
 
 cat > "$WORK_DIR/etc/wpa_supplicant/wpa_supplicant.conf" <<EOF
-country=US
+country=${WIFI_COUNTRY:-DE}
 ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev
 update_config=1
 
@@ -162,23 +167,83 @@ ln -s /etc/init.d/sshd "$WORK_DIR/etc/runlevels/default/sshd"
 ln -s /etc/init.d/wpa_supplicant "$WORK_DIR/etc/runlevels/boot/wpa_supplicant"
 # networking -> boot
 ln -s /etc/init.d/networking "$WORK_DIR/etc/runlevels/boot/networking"
+# local -> default (to run our debug script)
+ln -s /etc/init.d/local "$WORK_DIR/etc/runlevels/default/local"
+
+# Debug Script (writes to SD card boot partition)
+mkdir -p "$WORK_DIR/etc/local.d"
+cat > "$WORK_DIR/etc/local.d/debug.start" <<EOF
+#!/bin/sh
+
+# Wait a moment for things to settle
+sleep 10
+
+# Mount the boot partition (FAT32) to write logs
+# RPi SD card boot partition is typically mmcblk0p1
+mkdir -p /media/sd-boot
+mount /dev/mmcblk0p1 /media/sd-boot || mount /dev/mmcblk0 /media/sd-boot
+
+LOGFILE="/media/sd-boot/alpine-debug.log"
+
+echo "========================================" >> \$LOGFILE
+echo "Boot at \$(date)" >> \$LOGFILE
+echo "========================================" >> \$LOGFILE
+
+echo "[NETWORK INTERFACES]" >> \$LOGFILE
+ip addr >> \$LOGFILE 2>&1
+echo "" >> \$LOGFILE
+
+echo "[WPA SUPPLICANT STATUS]" >> \$LOGFILE
+wpa_cli status >> \$LOGFILE 2>&1
+echo "" >> \$LOGFILE
+
+echo "[WPA CONFIG CHECK]" >> \$LOGFILE
+cat /etc/wpa_supplicant/wpa_supplicant.conf >> \$LOGFILE 2>&1
+echo "" >> \$LOGFILE
+
+echo "[SERVICE STATUS]" >> \$LOGFILE
+rc-status >> \$LOGFILE 2>&1
+echo "" >> \$LOGFILE
+
+echo "[DMESG TAIL]" >> \$LOGFILE
+dmesg | tail -n 100 >> \$LOGFILE 2>&1
+echo "" >> \$LOGFILE
+
+# Ping check
+echo "[PING TEST]" >> \$LOGFILE
+ping -c 2 1.1.1.1 >> \$LOGFILE 2>&1
+
+echo "========================================" >> \$LOGFILE
+echo "End Log" >> \$LOGFILE
+
+sync
+umount /media/sd-boot
+EOF
+chmod +x "$WORK_DIR/etc/local.d/debug.start"
 
 # Pack Overlay
 log "Packing overlay..."
 CUR_DIR=$(pwd)
 cd "$WORK_DIR"
-tar -czf "$OVERLAY_TMP/localhost.apkovl.tar.gz" *
+tar -czf "$OVERLAY_TMP/headless.apkovl.tar.gz" *
 cd "$CUR_DIR"
 
 # Copy to SD Card
 log "Installing overlay to SD card..."
-cp "$OVERLAY_TMP/localhost.apkovl.tar.gz" "$MOUNT_POINT/"
+cp "$OVERLAY_TMP/headless.apkovl.tar.gz" "$MOUNT_POINT/"
+
+# WORKAROUND: Pi Zero 2 W AArch64 often fails with provided DTB.
+# Using Pi 3B DTB is a known fix.
+if [ -f "$MOUNT_POINT/bcm2710-rpi-3-b.dtb" ]; then
+    log "Applying Pi Zero 2 W DTB workaround (copying Pi 3B DTB)..."
+    cp "$MOUNT_POINT/bcm2710-rpi-3-b.dtb" "$MOUNT_POINT/bcm2710-rpi-zero-2-w.dtb"
+fi
 
 # Basic cleanup
 rm -rf "$OVERLAY_TMP"
 
 # 6. Safety Check
-if [ -f "$MOUNT_POINT/localhost.apkovl.tar.gz" ]; then
+if [ -f "$MOUNT_POINT/headless.apkovl.tar.gz" ]; then
     log "Overlay successfully installed."
 else
     error "Failed to copy overlay file!"
@@ -186,7 +251,7 @@ fi
 
 # 7. Unmount
 log "Unmounting..."
-diskutil unmountDisk "$TARGET_DEV"
+diskutil unmountDisk force "$TARGET_DEV" || true
 
 log "SUCCESS! The SD card is ready."
 log "Insert it into your Raspberry Pi Zero 2 W."
