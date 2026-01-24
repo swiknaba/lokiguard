@@ -24,15 +24,16 @@ setup_bootstrap() {
     iptables -A OUTPUT -j BOOTSTRAP
     
     # Allow DNS (to resolve API URL)
-    iptables -A BOOTSTRAP -o wlan0 -p udp --dport 53 -j ACCEPT
-    iptables -A BOOTSTRAP -o wlan0 -p tcp --dport 53 -j ACCEPT
+    iptables -A BOOTSTRAP -p udp --dport 53 -j ACCEPT
+    iptables -A BOOTSTRAP -p tcp --dport 53 -j ACCEPT
     
-    # Allow HTTP/HTTPS (to contact API)
-    iptables -A BOOTSTRAP -o wlan0 -p tcp --dport 80 -j ACCEPT
-    iptables -A BOOTSTRAP -o wlan0 -p tcp --dport 443 -j ACCEPT
+    # Allow HTTP/HTTPS (to contact API) - include 8080 for dev/non-standard ports
+    iptables -A BOOTSTRAP -p tcp --dport 80 -j ACCEPT
+    iptables -A BOOTSTRAP -p tcp --dport 443 -j ACCEPT
+    iptables -A BOOTSTRAP -p tcp --dport 8080 -j ACCEPT
     
     # Allow NTP
-    iptables -A BOOTSTRAP -o wlan0 -p udp --dport 123 -j ACCEPT
+    iptables -A BOOTSTRAP -p udp --dport 123 -j ACCEPT
 }
 
 cleanup_bootstrap() {
