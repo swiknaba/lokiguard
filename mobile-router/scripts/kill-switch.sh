@@ -38,6 +38,11 @@ iptables -A INPUT -i wlan1 -p udp --dport 67 -j ACCEPT
 # Allow access to Web Dashboard (TCP/8080 or configured port) from LAN
 iptables -A INPUT -i br0 -p tcp --dport 8080 -j ACCEPT
 iptables -A INPUT -i wlan1 -p tcp --dport 8080 -j ACCEPT
+# Also allow from eth0 and docker interfaces for simulation/container mode
+iptables -A INPUT -i eth0 -p tcp --dport 8080 -j ACCEPT
+iptables -A INPUT -i docker0 -p tcp --dport 8080 -j ACCEPT
+# Allow from any interface (fallback - container might have different interface names)
+iptables -A INPUT -p tcp --dport 8080 -j ACCEPT
 
 # ==============================================================================
 # OUTPUT CHAIN
