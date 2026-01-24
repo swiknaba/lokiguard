@@ -16,12 +16,12 @@ class NodeInfo
     protocols << "wireguard" if wireguard_available?
     protocols << "v2ray" if v2ray_available?
 
-    # V2Ray details
+    # V2Ray details (read from mounted /v2ray volume)
     v2ray_uuid = ENV.fetch("V2RAY_UUID") do
-      File.read("/data/uuid").strip rescue nil
+      File.read("/v2ray/uuid").strip rescue nil
     end
     ws_path = ENV.fetch("V2RAY_WS_PATH") do
-      File.read("/data/ws_path").strip rescue nil
+      File.read("/v2ray/ws_path").strip rescue nil
     end
 
     result = {
@@ -48,6 +48,6 @@ class NodeInfo
   sig { returns(T::Boolean) }
   def self.v2ray_available?
     # Check if V2Ray UUID exists (indicates server is configured)
-    File.exist?("/data/uuid") || !ENV.fetch("V2RAY_UUID", "").empty?
+    File.exist?("/v2ray/uuid") || !ENV.fetch("V2RAY_UUID", "").empty?
   end
 end
