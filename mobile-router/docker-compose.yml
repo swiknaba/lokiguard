@@ -62,6 +62,8 @@ services:
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
       - lokiguard-data:/data
+      - ./backend:/app
+      - ./frontend:/frontend
       # Access to host network interfaces (for WiFi)
       # - /sys/class/net:/sys/class/net:ro
       # Temperature sensor access (Raspberry Pi)
