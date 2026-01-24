@@ -32,8 +32,9 @@ NEXT_NODE_URL=$(ruby -e "
 ")
 
 if [ -z "$NEXT_NODE_URL" ]; then
-    echo "Error: No exit nodes configured."
-    exit 1
+    echo "No exit nodes configured. Running in standalone mode (no VPN)."
+    echo "Dashboard is accessible, but traffic is NOT tunneled."
+    exit 0  # Exit gracefully, don't crash
 fi
 
 echo "Switching to next node: ${NEXT_NODE_URL}"
