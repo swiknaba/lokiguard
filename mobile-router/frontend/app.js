@@ -93,6 +93,12 @@ function updateDashboard(data) {
         document.getElementById('sys-mem').textContent = data.system_info.mem || '--';
         document.getElementById('sys-load').textContent = data.system_info.load || '--';
 
+        // WiFi Status
+        const wifiEl = document.getElementById('sys-wifi-ap');
+        const wifiStatus = data.wifi_ap || 'unknown';
+        wifiEl.textContent = wifiStatus === 'up' ? 'Active' : 'Stopped';
+        wifiEl.style.color = wifiStatus === 'up' ? '#00ba7c' : '#ff4d4f';
+
         // Power/throttle status with color coding
         const powerEl = document.getElementById('sys-power');
         const throttled = data.system_info.throttled || '--';
@@ -194,6 +200,30 @@ async function reconnect() {
     } catch (error) {
         console.error('Failed to reconnect:', error);
         alert('Failed to reconnect. Please try again.');
+    }
+}
+
+async function restartWifi() {
+    if (!confirm('This will restart the WiFi hotspot. You may be disconnected for a moment. Continue?')) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/api/wifi/restart`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+        });
+
+        if (!response.ok) throw new Error('WiFi restart failed');
+
+        alert('WiFi is restarting. Please reconnect if you lose connection.');
+
+        // Refresh status after delay
+        setTimeout(fetchStatus, 5000);
+    } catch (error) {
+        console.error('Failed to restart WiFi:', error);
+        alert('Failed to restart WiFi. Please try again.');
     }
 }
 
