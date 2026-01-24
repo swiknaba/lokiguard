@@ -2,8 +2,9 @@
 set -e
 
 # Configuration - TARBALL METHOD (per Alpine Wiki)
-ALPINE_URL="https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/aarch64/alpine-rpi-3.23.2-aarch64.tar.gz"
-TARBALL_NAME="alpine-rpi-3.23.2-aarch64.tar.gz"
+# Using armv7 for better Pi Zero 2 W compatibility
+ALPINE_URL="https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/armv7/alpine-rpi-3.23.2-armv7.tar.gz"
+TARBALL_NAME="alpine-rpi-3.23.2-armv7.tar.gz"
 SCRIPT_DIR="$(dirname "$0")"
 ENV_FILE="$SCRIPT_DIR/.env"
 
