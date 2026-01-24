@@ -28,7 +28,16 @@ class Status
         devices: list_devices,
         uptime_seconds: read_uptime,
         system_info: read_system_info,
+        wifi_ap: check_wifi_ap_status,
       })
+  end
+
+  sig { returns(String) }
+  private_class_method def self.check_wifi_ap_status
+    # Check if hostapd is running
+    # We use pgrep to check for the process
+    status = system("pgrep hostapd > /dev/null 2>&1")
+    status ? "up" : "down"
   end
 
   sig { returns(T.nilable(String)) }

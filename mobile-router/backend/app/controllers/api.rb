@@ -50,5 +50,17 @@ module Controllers
         render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 503)
       end
     end
+
+    # POST /api/wifi/restart - Restart WiFi AP and DHCP
+    sig { returns(T.anything) }
+    def restart_wifi
+      result = RestartWifi.call
+
+      if result.success?
+        render(Oj.dump(result.result, mode: :compat), status: 200)
+      else
+        render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 500)
+      end
+    end
   end
 end

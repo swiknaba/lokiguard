@@ -42,6 +42,12 @@ module Kirei::Routing
         controller: Controllers::Api,
         action: "verify_portal",
       ),
+      Route.new(
+        verb: Verb::POST,
+        path: "/api/wifi/restart",
+        controller: Controllers::Api,
+        action: "restart_wifi",
+      ),
     ],
   )
 end
