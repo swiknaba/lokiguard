@@ -107,6 +107,10 @@ header h1 {
     background: var(--color-warning);
 }
 
+.status-dot.unsecured {
+    background: #ff8c00;  /* Orange - less severe than red, more urgent than yellow */
+}
+
 @keyframes pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.5; }
