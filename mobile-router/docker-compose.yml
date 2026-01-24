@@ -18,7 +18,7 @@ services:
   lokiguard-router:
     # Use pre-built image from Mac (cross-compiled via scripts/build.sh)
     # To build locally on Pi instead: docker compose build
-    image: lokiguard-mobile-router:${GIT_SHA:-latest}
+    image: lokiguard-mobile-router:latest
     build:
       context: .
       dockerfile: Dockerfile
