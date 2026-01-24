@@ -65,6 +65,36 @@ GIT_SHA=$(git rev-parse --short HEAD) docker compose up -d
 
 If `GIT_SHA` is omitted, the version will report as `unknown`.
 
+## Setting up the Raspberry Pi (Initial Provisioning)
+
+To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
+
+1.  **Prepare**:
+    Start by cloning this repository on your macOS machine.
+    Copy `scripts/.env.example` to `scripts/.env` and configure your WiFi credentials and GitHub usernames (for SSH access).
+    ```bash
+    cp scripts/.env.example scripts/.env
+    nano scripts/.env
+    ```
+
+2.  **Flash & Configure**:
+    Run the setup script. This will download Alpine Linux, flash it to your SD card, and inject your WiFi/SSH configuration seamlessly.
+    ```bash
+    ./scripts/setup_sd_card.sh
+    ```
+    *Follow the prompts carefully. You will need to select your SD card from the list.*
+
+3.  **Boot**:
+    Insert the SD card into the Pi and power it on. Wait ~2 minutes for the first boot.
+
+4.  **Connect**:
+    The Pi should be on your WiFi network. Access it via SSH (keys are auto-injected):
+    ```bash
+    ssh root@<PI_IP_ADDRESS>
+    # or potentially
+    ssh root@alpine
+    ```
+
 ## Documentation
 
 - [Setup Guide](docs/setup-guide.md) - Complete installation instructions
