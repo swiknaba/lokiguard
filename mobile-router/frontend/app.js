@@ -89,8 +89,15 @@ function updateDashboard(data) {
     // Update System Info
     if (data.system_info) {
         document.getElementById('sys-temp').textContent = data.system_info.temp || '--';
+        document.getElementById('sys-cpu').textContent = data.system_info.cpu || '--';
         document.getElementById('sys-mem').textContent = data.system_info.mem || '--';
         document.getElementById('sys-load').textContent = data.system_info.load || '--';
+        
+        // Power/throttle status with color coding
+        const powerEl = document.getElementById('sys-power');
+        const throttled = data.system_info.throttled || '--';
+        powerEl.textContent = throttled;
+        powerEl.style.color = throttled === 'OK' ? '#00ba7c' : (throttled === '--' ? '' : '#ff8c00');
     }
 
     // Update Device List
