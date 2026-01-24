@@ -118,6 +118,12 @@ cat > "$USERDATA_FILE" <<EOF
 hostname: lokiguard
 manage_etc_hosts: true
 
+# Locale and timezone
+timezone: Europe/Berlin
+locale: de_DE.UTF-8
+keyboard:
+  layout: de
+
 users:
   - name: admin
     groups: sudo,docker
