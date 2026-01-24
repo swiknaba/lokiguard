@@ -126,6 +126,7 @@ services:
       - api-data:/data
       - wireguard-data:/wireguard:ro
       - v2ray-data:/v2ray:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
       - "${API_PORT:-8080}:8080"
     networks:

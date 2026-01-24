@@ -15,6 +15,7 @@ RUN apk add --no-cache \
     curl \
     bash \
     tzdata \
+    docker-cli \
     && mkdir -p /app/tmp/pids /data
 
 # Stage: Bundler

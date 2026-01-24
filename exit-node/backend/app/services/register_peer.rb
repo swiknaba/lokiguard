@@ -5,7 +5,7 @@ class RegisterPeer
   extend T::Sig
 
   WIREGUARD_SUBNET = T.let("10.66.66", String)
-  PEERS_FILE = T.let("/wireguard/peers.txt", String)
+  PEERS_FILE = T.let("/data/peers.txt", String)
 
   ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
 
@@ -34,8 +34,12 @@ class RegisterPeer
     next_id = existing_peers.size + 2
     assigned_ip = "#{WIREGUARD_SUBNET}.#{next_id}"
 
-    # Add peer to WireGuard
-    success = system("wg", "set", "wg0", "peer", public_key.strip, "allowed-ips", "#{assigned_ip}/32")
+    # Add peer to WireGuard via docker exec (containers are isolated)
+    # We use the Docker socket mounted in this container to talk to the WireGuard container
+    success = system(
+      "docker", "exec", "lokiguard-wireguard",
+      "wg", "set", "wg0", "peer", public_key.strip, "allowed-ips", "#{assigned_ip}/32"
+    )
     
     unless success
       ExitNodeApi.config.logger.error("Failed to add peer: #{public_key[0..8]}...")
