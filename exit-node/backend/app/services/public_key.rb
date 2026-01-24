@@ -4,7 +4,7 @@
 class PublicKey
   extend T::Sig
 
-  WIREGUARD_DATA_PATH = T.let("/data", String)
+  WIREGUARD_DATA_PATH = T.let("/wireguard", String)
   ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
 
   sig { returns(ResultType) }
