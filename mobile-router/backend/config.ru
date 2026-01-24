@@ -26,7 +26,7 @@ use(Class.new do
 end)
 
 use(Rack::Static,
-  urls: ["/css", "/js", "/images", "/favicon.ico", "/index.html"],
+  urls: ["/css", "/js", "/images", "/favicon.ico", "/index.html", "/style.css", "/app.js"],
   root: "../frontend",
   index: "index.html",
   header_rules: [
