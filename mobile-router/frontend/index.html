@@ -59,6 +59,10 @@
                 <h2>System Status</h2>
                 <div class="system-grid">
                     <div class="system-item">
+                        <span class="label">WiFi AP</span>
+                        <span class="value" id="sys-wifi-ap">--</span>
+                    </div>
+                    <div class="system-item">
                         <span class="label">CPU Temp</span>
                         <span class="value" id="sys-temp">--</span>
                     </div>
@@ -102,6 +106,9 @@
                 <div class="action-buttons">
                     <button class="btn btn-action" onclick="reconnect()">
                         🔄 Reconnect
+                    </button>
+                    <button class="btn btn-action" onclick="restartWifi()">
+                        📶 Restart WiFi
                     </button>
                 </div>
             </section>
