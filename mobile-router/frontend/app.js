@@ -163,7 +163,9 @@ async function switchMode(mode) {
 async function reconnect() {
     try {
         const response = await fetch(`${API_BASE}/api/reconnect`, {
-            method: 'POST'
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
         });
 
         if (!response.ok) throw new Error('Reconnect failed');
@@ -185,7 +187,9 @@ async function reconnect() {
 async function verifyPortalLogin() {
     try {
         const response = await fetch(`${API_BASE}/api/portal/verify`, {
-            method: 'POST'
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
         });
 
         if (!response.ok) throw new Error('Verification failed');
