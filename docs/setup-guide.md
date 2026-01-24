@@ -127,7 +127,7 @@ This guide walks you through setting up LokiGuard from scratch.
    ```
 
 4. **Connect to the WiFi**:
-   - Look for "LokiGuard-WiFi" network
+   - Look for "lokiguard" network
    - Connect with your configured password
    - Open http://192.168.4.1:8080 in browser
 

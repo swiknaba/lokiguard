@@ -9,7 +9,7 @@ Handle captive portals on hotel/public WiFi networks to allow users to complete 
 ```
 [Your Phone/Laptop]
       ↓ connects to
-[Raspberry Pi wlan1: "LokiGuard-WiFi" - 192.168.4.1]
+[Raspberry Pi wlan1: "lokiguard" - 192.168.4.1]
       ↓ Pi connects upstream via
 [Raspberry Pi wlan0: Hotel WiFi (has captive portal)]
       ↓
@@ -38,7 +38,7 @@ The key insight from commercial travel routers (GL.iNet, etc.): **temporarily al
 
 ### User Flow
 ```
-1. Connect phone to "LokiGuard-WiFi"
+1. Connect phone to "lokiguard"
 2. Open LokiGuard dashboard (192.168.4.1:8080)
 3. Dashboard shows: "Hotel login required - Portal Mode active"
 4. Open new browser tab → go to http://neverssl.com

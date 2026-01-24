@@ -15,7 +15,7 @@ This solves most issues. LokiGuard is designed for one-command recovery.
 
 ### Mobile Router
 
-#### Cannot see "LokiGuard-WiFi" network
+#### Cannot see "lokiguard" network
 
 **Symptoms**: WiFi network doesn't appear on devices
 
@@ -41,7 +41,7 @@ This solves most issues. LokiGuard is designed for one-command recovery.
 **Symptoms**: Browser times out or connection refused
 
 **Causes & Solutions**:
-1. **Not connected to LokiGuard-WiFi**
+1. **Not connected to lokiguard**
    - Ensure you're on the LokiGuard network, not hotel WiFi
 
 2. **Container not running**
