@@ -25,3 +25,7 @@ docker compose build "$@"
 log "Build complete!"
 log "Images built:"
 docker images | grep lokiguard/exit-node | head -5
+
+log ""
+log "To run locally:"
+log "  cd exit-node && GIT_SHA=$GIT_SHA docker compose up"
