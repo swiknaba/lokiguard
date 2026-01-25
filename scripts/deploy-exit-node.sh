@@ -23,12 +23,26 @@ log "Deploying LokiGuard Exit Node to $EXIT_NODE_HOST..."
 log "Version: $GIT_SHA"
 
 # 1. Sync exit-node files to remote
+# Generate remote script to handle deployment reliably
+cat <<EOF > "$SCRIPT_DIR/exit-node/remote-deploy.sh"
+#!/bin/bash
+set -e
+export GIT_SHA=$GIT_SHA
+cd /root/exit-node
+docker-compose down || true
+docker rm -f lokiguard-api lokiguard-wireguard lokiguard-bastion lokiguard-v2ray || true
+docker-compose build --build-arg GIT_SHA=\$GIT_SHA --no-cache
+docker-compose up -d
+EOF
+chmod +x "$SCRIPT_DIR/exit-node/remote-deploy.sh"
+
 log "Syncing files..."
 scp -i "$SSH_KEY" -r "$SCRIPT_DIR/exit-node" "root@$EXIT_NODE_HOST:/root/"
 
-# 2. Build and restart containers on remote (using docker-compose v1 syntax for Ubuntu compatibility)
-log "Building and starting containers on remote..."
-ssh -i "$SSH_KEY" "root@$EXIT_NODE_HOST" "cd /root/exit-node && export GIT_SHA=$GIT_SHA && docker-compose down && docker-compose build --build-arg GIT_SHA=$GIT_SHA --no-cache && docker-compose up -d 2>&1" | tail -30
+# 2. Execute remote script
+log "Running remote deployment script..."
+ssh -i "$SSH_KEY" "root@$EXIT_NODE_HOST" "/root/exit-node/remote-deploy.sh"
+rm "$SCRIPT_DIR/exit-node/remote-deploy.sh"
 
 # 3. Verify deployment
 log "Verifying deployment..."
