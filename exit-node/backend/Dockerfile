@@ -4,8 +4,9 @@ FROM ruby:${RUBY_VERSION}-alpine3.23 AS base
 # Update core packages
 RUN apk update && apk upgrade
 
-ENV GEM_HOME=/app/vendor/bundle
-ENV PATH=$GEM_HOME/bin:$PATH
+ENV GEM_HOME=/usr/local/bundle
+ENV BUNDLE_PATH=/usr/local/bundle
+ENV PATH=/usr/local/bundle/bin:$PATH
 WORKDIR /app
 
 # Install runtime dependencies (shared)
@@ -25,12 +26,12 @@ FROM base AS bundler
 RUN apk add --no-cache build-base
 
 # Configure bundler
-RUN gem install bundler \
-    && bundle config set --local path "$GEM_HOME" \
-    && bundle config set --local bin "$GEM_HOME/bin" \
-    && bundle config set --local without 'development test' \
-    && bundle config set --local jobs 4 \
-    && bundle config set --local retry 3
+# Configure bundler
+RUN bundle config set --global path "$GEM_HOME" \
+    && bundle config set --global bin "$GEM_HOME/bin" \
+    && bundle config set --global without 'development test' \
+    && bundle config set --global jobs 4 \
+    && bundle config set --global retry 3
 
 COPY Gemfile Gemfile.lock ./
 
@@ -40,16 +41,13 @@ RUN bundle install
 FROM base AS final
 
 ENV RACK_ENV=production \
-    STATSD_ENV=development \
-    BUNDLE_PATH="$GEM_HOME" \
-    BUNDLE_BIN="$GEM_HOME/bin" \
-    BUNDLE_WITHOUT="development test"
+    STATSD_ENV=development
 
 ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA
 
 
-COPY --from=bundler /app/vendor/bundle /app/vendor/bundle
+COPY --from=bundler /usr/local/bundle /usr/local/bundle
 COPY . .
 
 # Expose API port
