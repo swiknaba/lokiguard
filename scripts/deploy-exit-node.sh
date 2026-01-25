@@ -28,7 +28,7 @@ scp -i "$SSH_KEY" -r "$SCRIPT_DIR/exit-node" "root@$EXIT_NODE_HOST:/root/"
 
 # 2. Build and restart containers on remote (using docker-compose v1 syntax for Ubuntu compatibility)
 log "Building and starting containers on remote..."
-ssh -i "$SSH_KEY" "root@$EXIT_NODE_HOST" "cd /root/exit-node && docker-compose down && docker-compose build --no-cache && docker-compose up -d 2>&1" | tail -30
+ssh -i "$SSH_KEY" "root@$EXIT_NODE_HOST" "cd /root/exit-node && export GIT_SHA=$GIT_SHA && docker-compose down && docker-compose build --build-arg GIT_SHA=$GIT_SHA --no-cache && docker-compose up -d 2>&1" | tail -30
 
 # 3. Verify deployment
 log "Verifying deployment..."
