@@ -22,6 +22,13 @@ log "Version: $GIT_SHA"
 # Build images
 docker compose build --build-arg GIT_SHA=$GIT_SHA "$@"
 
+# Tag images as latest
+log "Tagging images as latest..."
+docker tag lokiguard/exit-node-api:$GIT_SHA lokiguard/exit-node-api:latest
+docker tag lokiguard/exit-node-bastion:$GIT_SHA lokiguard/exit-node-bastion:latest
+docker tag lokiguard/exit-node-wireguard:$GIT_SHA lokiguard/exit-node-wireguard:latest
+docker tag lokiguard/exit-node-v2ray:$GIT_SHA lokiguard/exit-node-v2ray:latest
+
 log "Build complete!"
 log "Images built:"
 docker images | grep lokiguard/exit-node | head -5
