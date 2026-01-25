@@ -46,8 +46,8 @@ FROM base AS bundler
 RUN apk add --no-cache build-base
 
 # Configure bundler
-RUN gem install bundler \
-    && bundle config set --local path "$GEM_HOME" \
+# Configure bundler
+RUN bundle config set --local path "$GEM_HOME" \
     && bundle config set --local bin "$GEM_HOME/bin" \
     && bundle config set --local without 'development test' \
     && bundle config set --local jobs 4 \

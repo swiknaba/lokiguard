@@ -42,6 +42,7 @@ echo "${NEXT_NODE_URL}" > "${CURRENT_NODE_FILE}"
 
 # Trigger Mode Switch to Apply Changes
 # IMPORTANT: Check DEFAULT_MODE first. If explicitly set to 'off', skip VPN entirely.
+echo "DEBUG: failover.sh execution. DEFAULT_MODE='${DEFAULT_MODE}'"
 if [ "${DEFAULT_MODE}" = "off" ]; then
     echo "DEFAULT_MODE is 'off'. VPN will not start automatically."
     echo "off" > "${CURRENT_MODE_FILE}"

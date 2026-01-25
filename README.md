@@ -109,6 +109,10 @@ To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
 - High-endurance microSD card (32GB+)
 - Power supply or power bank
 
+### Hardware Identity (MAC Addresses)
+- **Raspberry Pi Onboard WiFi (wlan0)**: `88:A2:9E:85:A3:36`
+- **USB WiFi Adapter (wlan1)**: `1C:BF:CE:F4:24:57`
+
 ### Exit Node
 - Any Linux server with Docker support
 - 1GB RAM minimum
