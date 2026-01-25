@@ -22,6 +22,24 @@ log() { echo -e "${GREEN}[SETUP]${NC} $1"; }
 warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 error() { echo -e "${RED}[ERROR]${NC} $1"; exit 1; }
 
+# EARLY EXIT: Script currently unreliable for Zero 2 W / Trixie combination
+echo ""
+warn "================================================================"
+warn " WARNING: This script is currently unreliable for this hardware."
+warn " Please use the Raspberry Pi Imager GUI manually."
+warn "================================================================"
+warn "Settings to use in GUI:"
+warn " - OS: Raspberry Pi OS (64-bit)"
+warn " - Hostname: lokiguard"
+warn " - Username: admin"
+warn " - Enable SSH"
+warn " - Configure WiFi"
+echo ""
+read -p "Press ENTER to abort (or type 'force' to continue anyway): " FORCE
+if [ "$FORCE" != "force" ]; then
+    exit 1
+fi
+
 # 1. Check prerequisites
 if [ ! -f "$RPI_IMAGER" ]; then
     error "Raspberry Pi Imager not found. Install with: brew install --cask raspberry-pi-imager"
