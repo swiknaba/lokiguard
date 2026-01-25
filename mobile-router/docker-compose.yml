@@ -46,7 +46,7 @@ services:
       - RACK_ENV=production
       # Exit Nodes
       - EXIT_NODES=${EXIT_NODES:-}
-      - DEFAULT_MODE=${DEFAULT_MODE:-fast}
+      - DEFAULT_MODE=${DEFAULT_MODE:-off}
       # Network
       - LAN_SUBNET=${LAN_SUBNET:-192.168.4.0/24}
       - LAN_GATEWAY=${LAN_GATEWAY:-192.168.4.1}
