@@ -8,6 +8,13 @@ echo "========================================"
 CONFIG_DIR="/data"
 SCRIPTS_DIR="/opt/lokiguard/scripts"
 
+# Interface Configuration (Default to standard, but allow override)
+# In dual-band setup:
+# - wlan0 (Internal) often defaults to AP if wlan1 (USB) is Uplink
+# - wlan1 (USB) often defaults to Uplink for speed
+AP_INTERFACE="${AP_INTERFACE:-wlan1}"
+UPLINK_INTERFACE="${UPLINK_INTERFACE:-wlan0}"
+
 # Create directories
 mkdir -p /var/run/lokiguard /var/log/lokiguard "${CONFIG_DIR}"
 
@@ -17,16 +24,16 @@ mkdir -p /var/run/lokiguard /var/log/lokiguard "${CONFIG_DIR}"
 echo "[1/6] Configuring network interfaces..."
 
 # Check if running in simulation/dev mode (no hardware interfaces)
-if ip link show wlan1 >/dev/null 2>&1; then
-    # Set up wlan1 (hotspot interface) with static IP
-    ip addr add "${LAN_GATEWAY}/24" dev wlan1 2>/dev/null || true
-    ip link set wlan1 up
-    echo "  - wlan1: ${LAN_GATEWAY}"
-    HAS_WLAN1=true
+if ip link show "$AP_INTERFACE" >/dev/null 2>&1; then
+    # Set up AP interface with static IP
+    ip addr add "${LAN_GATEWAY}/24" dev "$AP_INTERFACE" 2>/dev/null || true
+    ip link set "$AP_INTERFACE" up
+    echo "  - $AP_INTERFACE: ${LAN_GATEWAY}"
+    HAS_AP_IF=true
 else
-    echo "  - WARNING: wlan1 interface not found. WiFi hotspot will NOT be started."
+    echo "  - WARNING: $AP_INTERFACE interface not found. WiFi hotspot will NOT be started."
     echo "  - This is expected in a container environment without hardware pass-through."
-    HAS_WLAN1=false
+    HAS_AP_IF=false
 fi
 
 # =============================================================================
@@ -55,7 +62,7 @@ echo "  - DNS: ${DNS_SERVER}"
 echo "[4/6] Starting network services..."
 
 # Start dnsmasq (only if we have an interface to bind to, or maybe just try anyway but it acts as local DNS)
-if [ "$HAS_WLAN1" = true ]; then
+if [ "$HAS_AP_IF" = true ]; then
     dnsmasq --conf-file=/etc/dnsmasq.conf
     echo "  - dnsmasq started"
     
@@ -79,11 +86,11 @@ iptables -P INPUT ACCEPT
 iptables -P FORWARD ACCEPT
 iptables -P OUTPUT ACCEPT
 
-if ip link show wlan0 >/dev/null 2>&1 && [ "$HAS_WLAN1" = true ]; then
-    # Enable NAT from wlan1 to wlan0 (will be restricted when VPN starts)
-    iptables -t nat -A POSTROUTING -o wlan0 -j MASQUERADE
-    iptables -A FORWARD -i wlan1 -o wlan0 -j ACCEPT
-    iptables -A FORWARD -i wlan0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACCEPT
+if ip link show "$UPLINK_INTERFACE" >/dev/null 2>&1 && [ "$HAS_AP_IF" = true ]; then
+    # Enable NAT from AP to Uplink (will be restricted when VPN starts)
+    iptables -t nat -A POSTROUTING -o "$UPLINK_INTERFACE" -j MASQUERADE
+    iptables -A FORWARD -i "$AP_INTERFACE" -o "$UPLINK_INTERFACE" -j ACCEPT
+    iptables -A FORWARD -i "$UPLINK_INTERFACE" -o "$AP_INTERFACE" -m state --state ESTABLISHED,RELATED -j ACCEPT
     echo "  - NAT enabled"
 else
     echo "  - Skipping NAT configuration (interfaces missing)"
@@ -117,7 +124,7 @@ fi
 echo "========================================"
 echo "  LokiGuard Mobile Router Ready!"
 echo "  Dashboard: http://localhost:${DASHBOARD_PORT}"
-if [ "$HAS_WLAN1" = true ]; then
+if [ "$HAS_AP_IF" = true ]; then
     echo "  WiFi: ${WIFI_SSID}"
 else
     echo "  WiFi: Disabled (Simulation Mode)"
@@ -142,7 +149,7 @@ fi
 # Monitor processes and keep container alive
 while true; do
     # Check if critical processes are running
-    if [ "$HAS_WLAN1" = true ]; then
+    if [ "$HAS_AP_IF" = true ]; then
         if ! pgrep hostapd > /dev/null; then
             echo "WARNING: hostapd died, restarting..."
             hostapd -B /etc/hostapd/hostapd.conf
