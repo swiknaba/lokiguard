@@ -64,7 +64,8 @@ fi
 # B. Load Image
 if [ -f ~/lokiguard-image.tar ]; then
     echo "[REMOTE] Loading Docker image..."
-    docker load < ~/lokiguard-image.tar
+    # Use sudo because user might not be in docker group yet (requires logout/login)
+    sudo docker load < ~/lokiguard-image.tar
     rm ~/lokiguard-image.tar
 else
     echo "[REMOTE] Warning: No image tar found (maybe sync only?)"
@@ -73,8 +74,9 @@ fi
 # C. Start Container
 echo "[REMOTE] Restarting Mobile Router..."
 cd ~/lokiguard/mobile-router
-docker compose down || true
-docker compose up -d
+# Use sudo for reliability on first run
+sudo docker compose down || true
+sudo docker compose up -d
 
 echo "[REMOTE] Done!"
 REMOTE_SCRIPT
