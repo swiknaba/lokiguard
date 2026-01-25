@@ -20,7 +20,7 @@ log "Building LokiGuard Exit Node..."
 log "Version: $GIT_SHA"
 
 # Build images
-docker compose build "$@"
+docker compose build --build-arg GIT_SHA=$GIT_SHA "$@"
 
 log "Build complete!"
 log "Images built:"
@@ -28,4 +28,4 @@ docker images | grep lokiguard/exit-node | head -5
 
 log ""
 log "To run locally:"
-log "  cd exit-node && GIT_SHA=$GIT_SHA docker compose up"
+log "  cd exit-node && docker compose up"
