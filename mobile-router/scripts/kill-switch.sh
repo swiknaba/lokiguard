@@ -73,6 +73,9 @@ iptables -A OUTPUT -o eth0 -j ACCEPT
 # However, we must allow obtaining upstream IP via DHCP on Uplink
 iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 67:68 -j ACCEPT
 
+# Allow SSH responses on Uplink (critical for headless management via Uplink IP)
+iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p tcp --sport 22 -j ACCEPT
+
 # ==============================================================================
 # FORWARD CHAIN
 # ==============================================================================
