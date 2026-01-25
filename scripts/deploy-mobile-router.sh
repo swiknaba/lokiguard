@@ -29,11 +29,7 @@ IMAGE_SIZE=$(du -h "$SCRIPT_DIR/build/image.tar" | cut -f1)
 log "Transferring image ($IMAGE_SIZE)..."
 scp "$SCRIPT_DIR/build/image.tar" "$PI_USER@$PI_HOST:~/lokiguard-image.tar"
 
-# 2. Load image on Pi
-log "Loading image on Pi..."
-ssh "$PI_USER@$PI_HOST" "docker load < ~/lokiguard-image.tar && rm ~/lokiguard-image.tar"
-
-# 3. Sync configuration files and scripts
+# 2. Sync configuration files and scripts
 log "Syncing configuration files..."
 rsync -avz --progress \
     --exclude '.git' \
@@ -49,9 +45,39 @@ rsync -avz --progress \
 
 log "Configuration synced!"
 
-# 4. Restart container
-log "Restarting container..."
-ssh "$PI_USER@$PI_HOST" "cd ~/lokiguard/mobile-router && docker compose down && docker compose up -d"
+# 3. Setup, Load Image, and Start
+log "Configuring Pi and starting container..."
+
+ssh "$PI_USER@$PI_HOST" "bash -s" <<REMOTE_SCRIPT
+set -e
+
+# A. Install Docker if missing
+if ! command -v docker &> /dev/null; then
+    echo "[REMOTE] Docker not found. Running setup script..."
+    chmod +x ~/lokiguard/scripts/setup_pi.sh
+    # setup_pi.sh handles docker install (needs sudo)
+    sudo ~/lokiguard/scripts/setup_pi.sh
+else
+    echo "[REMOTE] Docker is already installed."
+fi
+
+# B. Load Image
+if [ -f ~/lokiguard-image.tar ]; then
+    echo "[REMOTE] Loading Docker image..."
+    docker load < ~/lokiguard-image.tar
+    rm ~/lokiguard-image.tar
+else
+    echo "[REMOTE] Warning: No image tar found (maybe sync only?)"
+fi
+
+# C. Start Container
+echo "[REMOTE] Restarting Mobile Router..."
+cd ~/lokiguard/mobile-router
+docker compose down || true
+docker compose up -d
+
+echo "[REMOTE] Done!"
+REMOTE_SCRIPT
 
 log ""
 log "Mobile Router deployed to $PI_HOST"
