@@ -4,6 +4,9 @@ set -e
 # Base iptables rules for LokiGuard Mobile Router
 # This establishes the "Secure by Default" kill switch
 
+AP_INTERFACE="${AP_INTERFACE:-wlan1}"
+UPLINK_INTERFACE="${UPLINK_INTERFACE:-wlan0}"
+
 # Flush existing rules
 iptables -F
 iptables -t nat -F
@@ -27,22 +30,25 @@ iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
 # Allow DNS (UDP/53) from local LAN (dnsmasq)
 iptables -A INPUT -i br0 -p udp --dport 53 -j ACCEPT
 iptables -A INPUT -i br0 -p tcp --dport 53 -j ACCEPT
-# Or if using wlan1 directly instead of bridge
-iptables -A INPUT -i wlan1 -p udp --dport 53 -j ACCEPT
-iptables -A INPUT -i wlan1 -p tcp --dport 53 -j ACCEPT
+# Or if using AP interface directly instead of bridge
+iptables -A INPUT -i "$AP_INTERFACE" -p udp --dport 53 -j ACCEPT
+iptables -A INPUT -i "$AP_INTERFACE" -p tcp --dport 53 -j ACCEPT
 
 # Allow DHCP (UDP/67) from local LAN
 iptables -A INPUT -i br0 -p udp --dport 67 -j ACCEPT
-iptables -A INPUT -i wlan1 -p udp --dport 67 -j ACCEPT
+iptables -A INPUT -i "$AP_INTERFACE" -p udp --dport 67 -j ACCEPT
 
 # Allow access to Web Dashboard (TCP/8080 or configured port) from LAN
 iptables -A INPUT -i br0 -p tcp --dport 8080 -j ACCEPT
-iptables -A INPUT -i wlan1 -p tcp --dport 8080 -j ACCEPT
+iptables -A INPUT -i "$AP_INTERFACE" -p tcp --dport 8080 -j ACCEPT
 # Also allow from eth0 and docker interfaces for simulation/container mode
 iptables -A INPUT -i eth0 -p tcp --dport 8080 -j ACCEPT
 iptables -A INPUT -i docker0 -p tcp --dport 8080 -j ACCEPT
 # Allow from any interface (fallback - container might have different interface names)
 iptables -A INPUT -p tcp --dport 8080 -j ACCEPT
+
+# Allow SSH (TCP/22) for management
+iptables -A INPUT -p tcp --dport 22 -j ACCEPT
 
 # ==============================================================================
 # OUTPUT CHAIN
@@ -54,9 +60,9 @@ iptables -A OUTPUT -o lo -j ACCEPT
 # Allow established/related connections
 iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
 
-# Allow traffic to local LAN (responses to dashboard/DHCP/DNS)
+# Allow traffic to local LAN (responses to dashboard/DHCP/DNS/SSH)
 iptables -A OUTPUT -o br0 -j ACCEPT
-iptables -A OUTPUT -o wlan1 -j ACCEPT
+iptables -A OUTPUT -o "$AP_INTERFACE" -j ACCEPT
 # Also allow eth0 for Docker bridge network (simulation mode)
 iptables -A OUTPUT -o eth0 -j ACCEPT
 
@@ -64,8 +70,8 @@ iptables -A OUTPUT -o eth0 -j ACCEPT
 # This needs to be dynamic based on the upstream interface (wlan0)
 # But we don't know the upstream gateway IP or VPN IP yet in a static file.
 # So this might be handled by the mode-switching script.
-# HOWEVER, we must allow obtaining upstream IP via DHCP on wlan0
-iptables -A OUTPUT -o wlan0 -p udp --dport 67:68 -j ACCEPT
+# However, we must allow obtaining upstream IP via DHCP on Uplink
+iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 67:68 -j ACCEPT
 
 # ==============================================================================
 # FORWARD CHAIN
