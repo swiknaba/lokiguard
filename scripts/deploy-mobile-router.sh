@@ -10,6 +10,14 @@ PI_HOST="${1:-lokiguard.local}"
 PI_USER="admin"
 SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
+# SSH Options for recovery (ignore host key changes) and robust connection
+SSH_KEY_OPT=""
+if [ -n "$SSH_KEY" ]; then
+    SSH_KEY_OPT="-i $SSH_KEY"
+fi
+
+SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $SSH_KEY_OPT"
+
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
@@ -27,11 +35,15 @@ log "Deploying LokiGuard Mobile Router to $PI_USER@$PI_HOST..."
 # 1. Transfer image
 IMAGE_SIZE=$(du -h "$SCRIPT_DIR/build/image.tar" | cut -f1)
 log "Transferring image ($IMAGE_SIZE)..."
-scp "$SCRIPT_DIR/build/image.tar" "$PI_USER@$PI_HOST:~/lokiguard-image.tar"
+# 1. Transfer image
+IMAGE_SIZE=$(du -h "$SCRIPT_DIR/build/image.tar" | cut -f1)
+log "Transferring image ($IMAGE_SIZE)..."
+scp $SSH_OPTS "$SCRIPT_DIR/build/image.tar" "$PI_USER@$PI_HOST:~/lokiguard-image.tar"
 
 # 2. Sync configuration files and scripts
 log "Syncing configuration files..."
-rsync -avz --progress \
+log "Syncing configuration files..."
+rsync -avz --progress -e "ssh $SSH_OPTS" \
     --exclude '.git' \
     --exclude 'build' \
     --exclude 'exit-node' \
@@ -48,7 +60,7 @@ log "Configuration synced!"
 # 3. Setup, Load Image, and Start
 log "Configuring Pi and starting container..."
 
-ssh "$PI_USER@$PI_HOST" "bash -s" <<REMOTE_SCRIPT
+ssh $SSH_OPTS "$PI_USER@$PI_HOST" "bash -s" <<REMOTE_SCRIPT
 set -e
 
 # A. Install Docker if missing

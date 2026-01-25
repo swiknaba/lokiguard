@@ -105,7 +105,7 @@ echo "Server Endpoint: ${SERVER_ENDPOINT}"
 
 # 3. Generate WireGuard Config
 export PRIVATE_KEY="${CLIENT_PRIVATE_KEY}"
-export WG_CLIENT_IP="${WIREGUARD_CLIENT_IP:-10.66.66.2}"
+# WG_CLIENT_IP already set above
 export SERVER_PUBLIC_KEY="${SERVER_PUBLIC_KEY}"
 export SERVER_ENDPOINT="${SERVER_ENDPOINT}"
 export DNS_SERVER="${DNS_SERVER:-1.1.1.1}"

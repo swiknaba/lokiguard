@@ -58,6 +58,9 @@ services:
       # Health checks
       - HEALTH_CHECK_INTERVAL=${HEALTH_CHECK_INTERVAL:-30}
       - HEALTH_CHECK_FAILURES=${HEALTH_CHECK_FAILURES:-3}
+      # Interfaces
+      - AP_INTERFACE=${AP_INTERFACE:-wlan0}
+      - UPLINK_INTERFACE=${UPLINK_INTERFACE:-wlan1}
       # Logging
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
