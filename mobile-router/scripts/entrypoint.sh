@@ -8,12 +8,33 @@ echo "========================================"
 CONFIG_DIR="/data"
 SCRIPTS_DIR="/opt/lokiguard/scripts"
 
-# Interface Configuration (Default to standard, but allow override)
-# In dual-band setup:
-# - wlan0 (Internal) often defaults to AP if wlan1 (USB) is Uplink
-# - wlan1 (USB) often defaults to Uplink for speed
-AP_INTERFACE="${AP_INTERFACE:-wlan1}"
-UPLINK_INTERFACE="${UPLINK_INTERFACE:-wlan0}"
+# Interface Configuration (Dynamic)
+# 1. Auto-detect which interface has the Default Route (Internet)
+DETECTED_UPLINK=$(ip -4 route show default | awk '/default/ {print $5}' | head -n1)
+
+if [ -n "$DETECTED_UPLINK" ]; then
+    echo "  [Auto-Detect] Upstream Interface: $DETECTED_UPLINK"
+    UPLINK_INTERFACE="$DETECTED_UPLINK"
+    
+    # 2. Assign AP to the 'other' wireless interface
+    # (Assumes 2 interfaces: wlan0 and wlan1)
+    if [ "$UPLINK_INTERFACE" = "wlan1" ]; then
+        AP_INTERFACE="wlan0"
+    elif [ "$UPLINK_INTERFACE" = "wlan0" ]; then
+        AP_INTERFACE="wlan1"
+    else
+        # Fallback for weird names, default to wlan1 if uplink is eth0?
+        AP_INTERFACE="wlan1"
+    fi
+    echo "  [Auto-Detect] AP Interface: $AP_INTERFACE"
+else
+    echo "  [Auto-Detect] No internet connection found! Using defaults."
+    AP_INTERFACE="${AP_INTERFACE:-wlan1}"
+    UPLINK_INTERFACE="${UPLINK_INTERFACE:-wlan0}"
+fi
+
+export AP_INTERFACE
+export UPLINK_INTERFACE
 
 # Create directories
 mkdir -p /var/run/lokiguard /var/log/lokiguard "${CONFIG_DIR}"
