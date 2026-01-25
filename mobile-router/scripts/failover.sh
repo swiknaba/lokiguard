@@ -41,13 +41,15 @@ echo "Switching to next node: ${NEXT_NODE_URL}"
 echo "${NEXT_NODE_URL}" > "${CURRENT_NODE_FILE}"
 
 # Trigger Mode Switch to Apply Changes
-MODE=$(cat "${CURRENT_MODE_FILE}" 2>/dev/null || echo "${DEFAULT_MODE:-fast}")
-
-# If mode is 'off', do not proceed with mode switch (or handle gracefully)
-if [ "$MODE" = "off" ]; then
-    echo "Default mode is OFF. VPN will not start automatically."
+# IMPORTANT: Check DEFAULT_MODE first. If explicitly set to 'off', skip VPN entirely.
+if [ "${DEFAULT_MODE}" = "off" ]; then
+    echo "DEFAULT_MODE is 'off'. VPN will not start automatically."
+    echo "off" > "${CURRENT_MODE_FILE}"
     exit 0
 fi
+
+# Otherwise, use saved mode or fallback to DEFAULT_MODE
+MODE=$(cat "${CURRENT_MODE_FILE}" 2>/dev/null || echo "${DEFAULT_MODE:-fast}")
 export EXIT_NODE_API_URL="${NEXT_NODE_URL}"
 
 # We invoke switch-mode.sh. 
