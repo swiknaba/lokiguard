@@ -85,14 +85,15 @@ class Status
 
   sig { returns(T.nilable(String)) }
   def self.fetch_public_ip
-    # Use an explicit public DNS server to ensure the request goes through
-    # the VPN tunnel, not through the upstream home router's DNS
-    ip = `curl -s --max-time 5 --dns-servers 1.1.1.1 https://api.ipify.org 2>/dev/null`.strip
+    mode = File.read(CURRENT_MODE_FILE).strip rescue "off"
 
-    # Fallback: curl on Alpine may not support --dns-servers (needs c-ares)
-    if ip.empty?
-      ip = `curl -s --max-time 5 https://api.ipify.org 2>/dev/null`.strip
-    end
+    # In stealth mode, the Pi's own traffic doesn't go through V2Ray.
+    # Use V2Ray's local SOCKS5 proxy to route the IP check through the tunnel.
+    ip = if mode == "stealth"
+           `curl -s --max-time 5 --socks5-hostname 127.0.0.1:10808 https://api.ipify.org 2>/dev/null`.strip
+         else
+           `curl -s --max-time 5 https://api.ipify.org 2>/dev/null`.strip
+         end
 
     ip.empty? ? nil : ip
   rescue StandardError
