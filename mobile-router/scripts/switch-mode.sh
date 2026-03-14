@@ -179,7 +179,7 @@ case $MODE in
 
         # Transparent redirect: intercept TCP from LAN clients, but EXCLUDE
         # traffic destined for the gateway itself (dashboard on port 8080)
-        iptables -t nat -A PREROUTING -i wlan1 -d "${LAN_GATEWAY:-192.168.4.1}" -j RETURN
+        iptables -t nat -A PREROUTING -i wlan1 -p tcp -d "${LAN_SUBNET:-192.168.4.0/24}" -j RETURN
         iptables -t nat -A PREROUTING -i wlan1 -p tcp -j REDIRECT --to-ports 12345
         
         # Allow REDIRECT'd packets into V2Ray (they arrive at INPUT with dport 12345)
