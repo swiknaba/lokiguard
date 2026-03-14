@@ -27,6 +27,47 @@ A portable Raspberry Pi-based VPN router that creates secure tunnels through sel
 - 📱 **Web Dashboard**: Simple configuration at 192.168.4.1:8080
 - 🏠 **Self-Hosted**: Full control over your exit nodes
 
+## Usage
+
+### 1. Connect to LokiGuard WiFi
+
+| Setting  | Value               |
+|----------|---------------------|
+| SSID     | `lokiguard`         |
+| Password | `change-me-to-a-strong-password`  |
+
+### 2. Open the Dashboard
+
+Navigate to **http://192.168.4.1:8080** from any device connected to the LokiGuard WiFi.
+
+### 3. Choose a VPN Mode
+
+| Mode               | Protocol          | Best For                                             |
+|--------------------|-------------------|------------------------------------------------------|
+| **Fast**           | WireGuard (UDP)   | Maximum speed, low latency. Use when VPNs aren't blocked. |
+| **Stealth**        | V2Ray/VMess (TLS) | Bypasses VPN blocks and deep packet inspection. Looks like normal HTTPS traffic. |
+
+Tap **Fast** or **Stealth** on the dashboard. The status will show "connecting" → "connected" with the exit node's public IP.
+
+### 4. Connecting to a New WiFi (Hotel / Travel)
+
+The Pi connects to the upstream (hotel/public) WiFi via `wlan0`. To switch networks:
+
+1. **Power on the Pi** and connect your phone to the `lokiguard` WiFi
+2. **SSH into the Pi** from your phone (using [Termius](https://termius.com/) or similar):
+   ```bash
+   ssh admin@192.168.4.1
+   ```
+3. **Scan for available networks:**
+   ```bash
+   sudo nmcli dev wifi list
+   ```
+4. **Connect to the new WiFi:**
+   ```bash
+   sudo nmcli dev wifi connect "HOTEL_SSID" password "HOTEL_PASSWORD"
+   ```
+5. **Open the dashboard** and select a VPN mode — all traffic is now tunneled through the exit node
+
 ## Quick Start
 
 ### Exit Node (VPS or Home Server)
