@@ -122,6 +122,9 @@ case $MODE in
              # NAT
              iptables -t nat -A POSTROUTING -o wg0 -j MASQUERADE
              
+             # Point Pi's own DNS through the tunnel (not the home router)
+             echo "nameserver 9.9.9.9" > /etc/resolv.conf
+             
              # Lock down: Remove bootstrap rules (DNS/HTTP via wlan0)
              # Now traffic must go through wg0 (allowed by default route + established VPN tunnel)
              cleanup_bootstrap
@@ -185,6 +188,9 @@ case $MODE in
         
         # NAT for non-TCP traffic (UDP goes straight out, DNS already handled)
         iptables -t nat -A POSTROUTING -o wlan0 -j MASQUERADE
+        
+        # Point Pi's own DNS through the tunnel (not the home router)
+        echo "nameserver 9.9.9.9" > /etc/resolv.conf
         
         # Remove bootstrap rules
         cleanup_bootstrap

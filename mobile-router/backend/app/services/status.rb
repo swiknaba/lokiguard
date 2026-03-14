@@ -85,8 +85,15 @@ class Status
 
   sig { returns(T.nilable(String)) }
   def self.fetch_public_ip
-    # Try to get public IP through the VPN
-    ip = `curl -s --max-time 5 https://api.ipify.org 2>/dev/null`.strip
+    # Use an explicit public DNS server to ensure the request goes through
+    # the VPN tunnel, not through the upstream home router's DNS
+    ip = `curl -s --max-time 5 --dns-servers 1.1.1.1 https://api.ipify.org 2>/dev/null`.strip
+
+    # Fallback: curl on Alpine may not support --dns-servers (needs c-ares)
+    if ip.empty?
+      ip = `curl -s --max-time 5 https://api.ipify.org 2>/dev/null`.strip
+    end
+
     ip.empty? ? nil : ip
   rescue StandardError
     nil
