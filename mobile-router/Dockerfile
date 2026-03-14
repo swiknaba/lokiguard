@@ -33,8 +33,15 @@ RUN apk add --no-cache \
 
 # Install V2Ray
 ARG V2RAY_VERSION=5.12.1
-RUN curl -L -o /tmp/v2ray.zip \
-    "https://github.com/v2fly/v2ray-core/releases/download/v${V2RAY_VERSION}/v2ray-linux-64.zip" \
+RUN V2RAY_ARCH="64" && \
+    ARCH=$(uname -m) && \
+    if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then \
+        V2RAY_ARCH="arm64-v8a"; \
+    elif [ "$ARCH" = "armv7l" ]; then \
+        V2RAY_ARCH="arm32-v7a"; \
+    fi && \
+    curl -L -o /tmp/v2ray.zip \
+    "https://github.com/v2fly/v2ray-core/releases/download/v${V2RAY_VERSION}/v2ray-linux-${V2RAY_ARCH}.zip" \
     && unzip /tmp/v2ray.zip -d /tmp/v2ray \
     && mv /tmp/v2ray/v2ray /usr/local/bin/ \
     && chmod +x /usr/local/bin/v2ray \
