@@ -1,16 +1,17 @@
 {
   "inbounds": [
     {
-      "tag": "tun-in",
-      "protocol": "tun",
-      "port": 0,
+      "tag": "transparent",
+      "protocol": "dokodemo-door",
+      "port": 12345,
+      "listen": "0.0.0.0",
       "settings": {
-        "name": "tun0",
-        "mtu": 1500
+        "network": "tcp,udp",
+        "followRedirect": true
       },
       "sniffing": {
         "enabled": true,
-        "destOverride": ["http", "tls", "quic"]
+        "destOverride": ["http", "tls"]
       }
     }
   ],
@@ -28,34 +29,13 @@
       "streamSettings": {
         "network": "ws",
         "security": "tls",
-        "tlsSettings": {"serverName": "cdn.example.com", "allowInsecure": true},
-        "wsSettings": {"path": "${WS_PATH}", "headers": {"Host": "cdn.example.com"}}
-      }
-    },
-    {
-      "tag": "fallback",
-      "protocol": "vmess",
-      "settings": {
-        "vnext": [{
-          "address": "${EXIT_NODE_IP}",
-          "port": ${UDP_PORT},
-          "users": [{"id": "${V2RAY_UUID}", "alterId": 0}]
-        }]
-      },
-      "streamSettings": {
-        "network": "kcp",
-        "kcpSettings": {"header": {"type": "dtls"}}
+        "tlsSettings": {"serverName": "${EXIT_NODE_IP}", "allowInsecure": true},
+        "wsSettings": {"path": "${WS_PATH}", "headers": {"Host": "${EXIT_NODE_IP}"}}
       }
     }
   ],
   "routing": {
-    "strategy": "rules",
-    "settings": {
-      "rules": [{
-        "type": "field",
-        "outboundTag": "primary",
-        "network": "tcp,udp"
-      }]
-    }
+    "domainStrategy": "AsIs",
+    "rules": []
   }
 }

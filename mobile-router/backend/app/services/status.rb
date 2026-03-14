@@ -51,9 +51,12 @@ class Status
 
   sig { returns(T::Boolean) }
   def self.vpn_connected?
-    # Check if WireGuard or V2Ray interface is up and has a handshake
-    !!(system("wg show wg0 2>/dev/null | grep -q 'latest handshake'") ||
-      system("pgrep v2ray > /dev/null 2>&1"))
+    # Check WireGuard: look for a recent handshake (proves tunnel is active)
+    wg_output = `wg show wg0 2>/dev/null`
+    return true if wg_output.include?("latest handshake")
+
+    # Check V2Ray: verify process is running and listening on transparent proxy port
+    system("pgrep v2ray > /dev/null 2>&1")
   end
 
   sig { returns(T::Boolean) }

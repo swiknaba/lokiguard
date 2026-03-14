@@ -110,6 +110,9 @@ case $MODE in
              # Permanent rule for VPN tunnel traffic
              iptables -A OUTPUT -o wlan0 -p udp -d "$ENDPOINT" --dport "$PORT" -j ACCEPT
              
+             # Allow all traffic OUT through the VPN tunnel itself
+             iptables -A OUTPUT -o wg0 -j ACCEPT
+             
              # Routing Rules
              echo "Applying Routing Rules for wg0..."
              # Forward traffic from wlan1 to wg0
@@ -133,7 +136,7 @@ case $MODE in
         echo "Initializing Stealth Mode (V2Ray)..."
         setup_bootstrap
         
-        # Run V2Ray setup
+        # Run V2Ray setup (starts V2Ray with dokodemo-door on local port 12345)
         V2RAY_SCRIPT="/opt/lokiguard/scripts/v2ray-client.sh"
         if [ -f "$V2RAY_SCRIPT" ]; then
             bash "$V2RAY_SCRIPT"
@@ -142,49 +145,43 @@ case $MODE in
             exit 1
         fi
         
-        # Wait for tun0 interface to appear (V2Ray creates it)
-        echo "Waiting for tun0 interface..."
+        # Wait for V2Ray to start listening
+        echo "Waiting for V2Ray to start..."
         MAX_RETRIES=10
         COUNT=0
-        while ! ip link show tun0 >/dev/null 2>&1; do
+        while ! ss -tlnp | grep -q ':12345'; do
             sleep 1
             COUNT=$((COUNT+1))
             if [ "$COUNT" -ge "$MAX_RETRIES" ]; then
-                 echo "Error: tun0 interface did not appear."
+                 echo "Error: V2Ray did not start listening on port 12345."
                  exit 1
             fi
         done
+        echo "V2Ray is listening."
         
-        # Bring up tun0 and assign dummy IP/subnet if V2Ray didn't (V2Ray V5 TUN usually handles this internally or requires external ip command)
-        # Note: V2Ray 'tun' protocol usually just opens the FD. We might need to assign IP address to it to route packets TO it?
-        # Actually Linux 'tun' device needs an IP to receive packets routed to it via routing table.
-        # Let's assign a private range like 10.255.0.1/30
-        ip addr add 10.255.0.1/30 dev tun0 || true
-        ip link set dev tun0 up
-        
-        echo "Configuring routing for V2Ray (tun0)..."
-        
-        # IMPORTANT: We must allow V2Ray to contact the Exit Node IP directly via wlan0 
-        # WITHOUT going through tun0 (loops).
-        # We need the Exit Node IP. Since v2ray-client.sh exported it, we might need to source it or grep it.
-        # But `v2ray-client.sh` was run in subshell `bash script`. We don't have its variables.
-        # We can read the config file to find the address.
+        # Read the exit node IP from the generated V2Ray config
         CONFIG_FILE="/etc/lokiguard/v2ray/config.json"
-        EXIT_NODE_IP=$(grep -o '"address": "[^"]*"' "$CONFIG_FILE" | head -1 | cut -d'"' -f4)
-        
+        EXIT_NODE_IP=$(grep -o '"address": *"[^"]*"' "$CONFIG_FILE" | head -1 | cut -d'"' -f4)
+
         if [ -n "$EXIT_NODE_IP" ]; then
-             echo "Allowing encrypted traffic to $EXIT_NODE_IP via wlan0..."
+             echo "Allowing encrypted V2Ray traffic to $EXIT_NODE_IP via wlan0..."
              iptables -A OUTPUT -o wlan0 -d "$EXIT_NODE_IP" -j ACCEPT
         else
-             echo "Warning: Could not detect Exit Node IP for exclusion. Potential loop!"
+             echo "Warning: Could not detect Exit Node IP for exclusion."
         fi
 
-        # Forward traffic from wlan1 to tun0
-        iptables -A FORWARD -i wlan1 -o tun0 -j ACCEPT
-        iptables -A FORWARD -i tun0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACCEPT
+        # Allow V2Ray's own outgoing connections (it runs as a local process)
+        iptables -A OUTPUT -o wlan0 -m owner --uid-owner 0 -j ACCEPT
+
+        # Transparent redirect: intercept all TCP from LAN clients and send to V2Ray
+        iptables -t nat -A PREROUTING -i wlan1 -p tcp -j REDIRECT --to-ports 12345
         
-        # NAT
-        iptables -t nat -A POSTROUTING -o tun0 -j MASQUERADE
+        # Forward LAN traffic (it will hit PREROUTING REDIRECT first)
+        iptables -A FORWARD -i wlan1 -o wlan0 -j ACCEPT
+        iptables -A FORWARD -i wlan0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACCEPT
+        
+        # NAT for non-TCP traffic (UDP goes straight out, DNS already handled)
+        iptables -t nat -A POSTROUTING -o wlan0 -j MASQUERADE
         
         # Remove bootstrap rules
         cleanup_bootstrap
