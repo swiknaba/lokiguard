@@ -11,32 +11,33 @@ SCRIPTS_DIR="/opt/lokiguard/scripts"
 echo "Starting Health Check Monitor (Interval: ${INTERVAL}s, Max Failures: ${MAX_FAILURES})"
 
 check_connection() {
-    # Check if we are connected (VPN interface exists)
+    # Check if we are connected (VPN interface or proxy process exists)
     if ip link show wg0 >/dev/null 2>&1; then
         IFACE="wg0"
-    elif ip link show tun0 >/dev/null 2>&1; then
-        IFACE="tun0"
+    elif pgrep v2ray > /dev/null 2>&1; then
+        # V2Ray stealth mode uses dokodemo-door (transparent proxy), not tun0
+        # Verify it's actually listening on our proxy port
+        if ss -tlnp 2>/dev/null | grep -q ':12345'; then
+            return 0
+        fi
+        echo "V2Ray process running but not listening on port 12345."
+        return 1
     else
-        # No VPN interface detected.
-        # Could be disconnected mode or portal mode.
+        # No VPN interface or proxy detected.
         if [ -f "/var/run/lokiguard/portal-mode" ]; then
              return 0 # Scan is paused in portal mode
         fi
         
         # If we are supposed to be connected but aren't
-        # Getting the mode
         MODE=$(cat /var/run/lokiguard/current-mode 2>/dev/null || echo "none")
-        if [ "$MODE" != "none" ]; then
-             echo "VPN interface missing in mode $MODE."
+        if [ "$MODE" != "none" ] && [ "$MODE" != "off" ]; then
+             echo "VPN interface/process missing in mode $MODE."
              return 1
         fi
         return 0 # Idle/Just started
     fi
 
-    # Ping check
-    # -c 1: count 1
-    # -W 5: timeout 5s
-    # -I $IFACE: force interface
+    # Ping check for WireGuard (interface-based VPN)
     if ping -c 1 -W 5 -I "$IFACE" "$TARGET_IP" >/dev/null 2>&1; then
         return 0
     else
