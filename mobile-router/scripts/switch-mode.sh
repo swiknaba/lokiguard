@@ -170,10 +170,13 @@ case $MODE in
              echo "Warning: Could not detect Exit Node IP for exclusion."
         fi
 
-        # Allow V2Ray's own outgoing connections (it runs as a local process)
-        iptables -A OUTPUT -o wlan0 -m owner --uid-owner 0 -j ACCEPT
+        # Allow DNS from the Pi itself (needed for public IP status check)
+        iptables -A OUTPUT -o wlan0 -p udp --dport 53 -j ACCEPT
+        iptables -A OUTPUT -o wlan0 -p tcp --dport 443 -j ACCEPT
 
-        # Transparent redirect: intercept all TCP from LAN clients and send to V2Ray
+        # Transparent redirect: intercept TCP from LAN clients, but EXCLUDE
+        # traffic destined for the gateway itself (dashboard on port 8080)
+        iptables -t nat -A PREROUTING -i wlan1 -d "${LAN_GATEWAY:-192.168.4.1}" -j RETURN
         iptables -t nat -A PREROUTING -i wlan1 -p tcp -j REDIRECT --to-ports 12345
         
         # Forward LAN traffic (it will hit PREROUTING REDIRECT first)
