@@ -17,7 +17,7 @@ class PublicKey
     end
 
     public_key = File.read(public_key_path).strip
-    node_ip = "exit.example.com"
+    node_ip = ENV.fetch("NODE_IP", "")
     wireguard_port = ENV.fetch("WIREGUARD_PORT", "51820")
 
     endpoint = node_ip.empty? ? nil : "#{node_ip}:#{wireguard_port}"

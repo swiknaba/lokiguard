@@ -3,6 +3,7 @@
     {
       "tag": "tun-in",
       "protocol": "tun",
+      "port": 0,
       "settings": {
         "name": "tun0",
         "mtu": 1500

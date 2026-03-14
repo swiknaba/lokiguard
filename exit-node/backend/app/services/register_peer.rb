@@ -23,19 +23,17 @@ class RegisterPeer
     
     # Check if peer already registered
     if existing_peers.key?(public_key.strip)
-      existing_ip = T.must(existing_peers[public_key.strip])
-      ExitNodeApi.config.logger.info("Peer already registered: #{public_key[0..8]}... -> #{existing_ip}")
-      return Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(
-        result: { assigned_ip: existing_ip, status: "already_registered" }
-      )
+      assigned_ip = T.must(existing_peers[public_key.strip])
+      status = "already_registered"
+    else
+      # Assign next available IP (start at .2, .1 is server)
+      next_id = existing_peers.size + 2
+      assigned_ip = "#{WIREGUARD_SUBNET}.#{next_id}"
+      status = "registered"
     end
 
-    # Assign next available IP (start at .2, .1 is server)
-    next_id = existing_peers.size + 2
-    assigned_ip = "#{WIREGUARD_SUBNET}.#{next_id}"
-
     # Add peer to WireGuard via docker exec (containers are isolated)
-    # We use the Docker socket mounted in this container to talk to the WireGuard container
+    # This also re-adds existing peers if the container was restarted
     success = system(
       "docker", "exec", "lokiguard-wireguard",
       "wg", "set", "wg0", "peer", public_key.strip, "allowed-ips", "#{assigned_ip}/32"
@@ -46,12 +44,12 @@ class RegisterPeer
       return error("Failed to register peer")
     end
 
-    # Persist peer
-    save_peer(public_key.strip, assigned_ip)
+    # Persist peer only if it's new
+    save_peer(public_key.strip, assigned_ip) if status == "registered"
 
-    ExitNodeApi.config.logger.info("Registered new peer: #{public_key[0..8]}... -> #{assigned_ip}")
+    ExitNodeApi.config.logger.info("Peer #{public_key[0..8]}... now active -> #{assigned_ip}")
     Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(
-      result: { assigned_ip: assigned_ip, status: "registered" }
+      result: { assigned_ip: assigned_ip, status: status }
     )
   rescue StandardError => e
     ExitNodeApi.config.logger.error("Peer registration error: #{e.message}")

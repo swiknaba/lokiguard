@@ -46,11 +46,11 @@ while [ -z "$SERVER_INFO" ]; do
 done
 
 # Extract variables using ruby (since jq is not guaranteed)
-export V2RAY_UUID=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read)["uuid"] rescue ""')
-export WS_PATH=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read)["ws_path"] rescue ""')
-export TLS_PORT=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read)["tls_port"] rescue "443"')
-export UDP_PORT=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read)["mKCP_port"] rescue "8443"')
-export EXIT_NODE_IP=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read)["ip"] rescue "'$WIREGUARD_SERVER_IP'"')
+export V2RAY_UUID=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read).fetch("uuid") rescue ""')
+export WS_PATH=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read).fetch("ws_path") rescue ""')
+export TLS_PORT=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read).fetch("tls_port") rescue "443"')
+export UDP_PORT=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read).fetch("mkcp_port") rescue "8443"')
+export EXIT_NODE_IP=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read).fetch("ip") rescue "'$WIREGUARD_SERVER_IP'"')
 
 if [ -z "$V2RAY_UUID" ]; then
     echo "Error: Failed to parse V2Ray UUID from server info."
