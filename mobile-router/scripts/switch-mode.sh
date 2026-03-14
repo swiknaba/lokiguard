@@ -182,6 +182,9 @@ case $MODE in
         iptables -t nat -A PREROUTING -i wlan1 -d "${LAN_GATEWAY:-192.168.4.1}" -j RETURN
         iptables -t nat -A PREROUTING -i wlan1 -p tcp -j REDIRECT --to-ports 12345
         
+        # Allow REDIRECT'd packets into V2Ray (they arrive at INPUT with dport 12345)
+        iptables -A INPUT -i wlan1 -p tcp --dport 12345 -j ACCEPT
+        
         # Forward LAN traffic (it will hit PREROUTING REDIRECT first)
         iptables -A FORWARD -i wlan1 -o wlan0 -j ACCEPT
         iptables -A FORWARD -i wlan0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACCEPT
