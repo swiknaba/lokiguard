@@ -42,6 +42,15 @@ if [ -n "$EXIT_NODE_URL" ]; then
     fi
 fi
 
+# 0.5 Tear down old VPN interfaces completely
+echo "Tearing down old VPN interfaces to avoid routing loops..."
+wg-quick down wg0 >/dev/null 2>&1 || true
+ip link delete wg0 >/dev/null 2>&1 || true
+ip link delete tun0 >/dev/null 2>&1 || true
+# Ensure WireGuard policy routing rules are removed
+ip rule del lookup 51820 >/dev/null 2>&1 || true
+ip rule del table 51820 >/dev/null 2>&1 || true
+
 # 1. Reset Firewall to Safe State (Kill Switch)
 if [ -f "$KILL_SWITCH_SCRIPT" ]; then
     bash "$KILL_SWITCH_SCRIPT"
