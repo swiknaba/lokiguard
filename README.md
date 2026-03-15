@@ -38,7 +38,7 @@ A portable Raspberry Pi-based VPN router that creates secure tunnels through sel
 
 ### 2. Open the Dashboard
 
-Navigate to **http://192.168.4.1:8080** from any device connected to the LokiGuard WiFi.
+Navigate to **<http://192.168.4.1:8080>** from any device connected to the LokiGuard WiFi.
 
 ### 3. Choose a VPN Mode
 
@@ -55,18 +55,53 @@ The Pi connects to the upstream (hotel/public) WiFi via `wlan0`. To switch netwo
 
 1. **Power on the Pi** and connect your phone to the `lokiguard` WiFi
 2. **SSH into the Pi** from your phone (using [Termius](https://termius.com/) or similar):
+
    ```bash
    ssh admin@192.168.4.1
    ```
+
 3. **Scan for available networks:**
+
    ```bash
    sudo nmcli dev wifi list
    ```
+
 4. **Connect to the new WiFi:**
+
    ```bash
    sudo nmcli dev wifi connect "HOTEL_SSID" password "HOTEL_PASSWORD"
    ```
-5. **Open the dashboard** and select a VPN mode — all traffic is now tunneled through the exit node
+
+=> this does NOT work. Networks MUST be written to this file (or use the RPI Imager):
+
+```sh
+cd /boot/firmware
+sudo nano network-config
+```
+
+For example configuring 2 networks:
+
+```sh
+network:
+  version: 2
+  ethernets:
+    eth0:
+      dhcp4: true
+      dhcp6: true
+      optional: true
+  wifis:
+    wlan0:
+      dhcp4: true
+      regulatory-domain: "DE"
+      access-points:
+        "Obi Lan Kenobi":
+          password: "XXX"
+        "92-1502ap":
+          password: "XXX"
+      optional: true
+```
+
+1. **Open the dashboard** and select a VPN mode — all traffic is now tunneled through the exit node
 
 ## Quick Start
 
@@ -90,7 +125,7 @@ cp .env.example .env
 docker-compose up -d
 ```
 
-Then connect to "lokiguard" and access the dashboard at http://192.168.4.1:8080
+Then connect to "lokiguard" and access the dashboard at <http://192.168.4.1:8080>
 
 ### Build with Version Information
 
@@ -110,26 +145,30 @@ If `GIT_SHA` is omitted, the version will report as `unknown`.
 
 To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
 
-1.  **Prepare**:
+1. **Prepare**:
     Start by cloning this repository on your macOS machine.
     Copy `scripts/.env.example` to `scripts/.env` and configure your WiFi credentials and GitHub usernames (for SSH access).
+
     ```bash
     cp scripts/.env.example scripts/.env
     nano scripts/.env
     ```
 
-2.  **Flash & Configure**:
+2. **Flash & Configure**:
     Run the setup script. This will download Alpine Linux, flash it to your SD card, and inject your WiFi/SSH configuration seamlessly.
+
     ```bash
     ./scripts/setup_sd_card.sh
     ```
+
     *Follow the prompts carefully. You will need to select your SD card from the list.*
 
-3.  **Boot**:
+3. **Boot**:
     Insert the SD card into the Pi and power it on. Wait ~2 minutes for the first boot.
 
-4.  **Connect**:
+4. **Connect**:
     The Pi should be on your WiFi network. Access it via SSH (keys are auto-injected):
+
     ```bash
     ssh root@<PI_IP_ADDRESS>
     # or potentially
@@ -145,16 +184,19 @@ To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
 ## Hardware Requirements
 
 ### Mobile Router
+
 - Raspberry Pi 4 (4GB RAM recommended) or Pi 5
 - USB WiFi adapter with AP mode support
 - High-endurance microSD card (32GB+)
 - Power supply or power bank
 
 ### Hardware Identity (MAC Addresses)
+
 - **Raspberry Pi Onboard WiFi (wlan0)**: `88:A2:9E:85:A3:36`
 - **USB WiFi Adapter (wlan1)**: `1C:BF:CE:F4:24:57`
 
 ### Exit Node
+
 - Any Linux server with Docker support
 - 1GB RAM minimum
 - Public IP (static or DDNS)
