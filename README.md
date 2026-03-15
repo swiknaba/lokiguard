@@ -55,53 +55,38 @@ The Pi connects to the upstream (hotel/public) WiFi via `wlan0`. To switch netwo
 
 1. **Power on the Pi** and connect your phone to the `lokiguard` WiFi
 2. **SSH into the Pi** from your phone (using [Termius](https://termius.com/) or similar):
-
    ```bash
    ssh admin@192.168.4.1
    ```
-
-3. **Scan for available networks:**
-
+3. **Edit the network config** to add the new WiFi network:
    ```bash
-   sudo nmcli dev wifi list
+   sudo nano /boot/firmware/network-config
    ```
-
-4. **Connect to the new WiFi:**
-
+4. **Add the hotel network** under `access-points`:
+   ```yaml
+   network:
+     version: 2
+     ethernets:
+       eth0:
+         dhcp4: true
+         dhcp6: true
+         optional: true
+     wifis:
+       wlan0:
+         dhcp4: true
+         regulatory-domain: "DE"
+         access-points:
+           "Your-Home-WiFi":
+             password: "home-password"
+           "Hotel-WiFi-Name":
+             password: "hotel-password"
+         optional: true
+   ```
+5. **Reboot the Pi** to apply:
    ```bash
-   sudo nmcli dev wifi connect "HOTEL_SSID" password "HOTEL_PASSWORD"
+   sudo reboot
    ```
-
-=> this does NOT work. Networks MUST be written to this file (or use the RPI Imager):
-
-```sh
-cd /boot/firmware
-sudo nano network-config
-```
-
-For example configuring 2 networks:
-
-```sh
-network:
-  version: 2
-  ethernets:
-    eth0:
-      dhcp4: true
-      dhcp6: true
-      optional: true
-  wifis:
-    wlan0:
-      dhcp4: true
-      regulatory-domain: "DE"
-      access-points:
-        "Obi Lan Kenobi":
-          password: "XXX"
-        "92-1502ap":
-          password: "XXX"
-      optional: true
-```
-
-1. **Open the dashboard** and select a VPN mode — all traffic is now tunneled through the exit node
+6. Reconnect to `lokiguard` WiFi and select a VPN mode on the dashboard
 
 ## Quick Start
 
