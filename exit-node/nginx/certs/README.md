@@ -9,7 +9,7 @@ Place your Cloudflare Origin Certificate files here:
 
 1. Go to **Cloudflare Dashboard** → **SSL/TLS** → **Origin Server**
 2. Click **Create Certificate**
-3. Select **RSA (2048)** key type
+3. Select **ECC** key type (preferred — faster handshakes, smaller keys, matches modern site fingerprints)
 4. Add `*.reinmiedl.com` and `reinmiedl.com` as hostnames
 5. Choose certificate validity (15 years recommended)
 6. Click **Create**

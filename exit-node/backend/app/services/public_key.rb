@@ -17,7 +17,8 @@ class PublicKey
     end
 
     public_key = File.read(public_key_path).strip
-    node_ip = ENV.fetch("NODE_IP", "")
+    # Use WIREGUARD_IP for direct UDP access (NODE_IP may resolve to Cloudflare proxy)
+    node_ip = ENV.fetch("WIREGUARD_IP") { ENV.fetch("NODE_IP", "") }
     wireguard_port = ENV.fetch("WIREGUARD_PORT", "51820")
 
     endpoint = node_ip.empty? ? nil : "#{node_ip}:#{wireguard_port}"
