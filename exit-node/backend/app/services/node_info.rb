@@ -33,7 +33,10 @@ class NodeInfo
       ws_path: ws_path,
       tls_port: ENV.fetch("V2RAY_TLS_PORT", "443").to_i,
       mkcp_port: ENV.fetch("V2RAY_UDP_PORT", "8443").to_i,
+      # Cloudflare-proxied domain for V2Ray (HTTPS/WSS)
       ip: ENV.fetch("NODE_IP", ""),
+      # Direct IP/hostname for WireGuard (UDP, can't go through Cloudflare)
+      wireguard_ip: ENV.fetch("WIREGUARD_IP", ENV.fetch("NODE_IP", "")),
     }
 
     Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: result)
