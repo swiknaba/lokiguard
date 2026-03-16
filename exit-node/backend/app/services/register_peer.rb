@@ -20,7 +20,7 @@ class RegisterPeer
 
     # Read existing peers to assign next IP
     existing_peers = load_peers
-    
+
     # Check if peer already registered
     if existing_peers.key?(public_key.strip)
       assigned_ip = T.must(existing_peers[public_key.strip])
@@ -38,7 +38,7 @@ class RegisterPeer
       "docker", "exec", "lokiguard-wireguard",
       "wg", "set", "wg0", "peer", public_key.strip, "allowed-ips", "#{assigned_ip}/32"
     )
-    
+
     unless success
       ExitNodeApi.config.logger.error("Failed to add peer: #{public_key[0..8]}...")
       return error("Failed to register peer")
@@ -59,18 +59,18 @@ class RegisterPeer
   sig { returns(T::Hash[String, String]) }
   private_class_method def self.load_peers
     return {} unless File.exist?(PEERS_FILE)
-    
+
     peers = {}
     File.readlines(PEERS_FILE).each do |line|
       key, ip = line.strip.split(":")
-      peers[T.must(key)] = T.must(ip) if key && ip
+      peers[key] = ip if key && ip
     end
     peers
   end
 
   sig { params(public_key: String, ip: String).void }
   private_class_method def self.save_peer(public_key, ip)
-    File.open(PEERS_FILE, "a") { |f| f.puts("#{public_key}:#{ip}") }
+    File.open(PEERS_FILE, "a") { _1.puts("#{public_key}:#{ip}") }
   end
 
   sig { params(message: String).returns(ResultType) }

@@ -9,8 +9,6 @@ module Controllers
       country = T.unsafe(self).request.env["HTTP_CF_IPCOUNTRY"]
       client_ip = T.unsafe(self).request.env["HTTP_CF_CONNECTING_IP"]
 
-      next if country.nil? && client_ip.nil?
-
       Kirei::Logging::Logger.call(
         level: Kirei::Logging::Level::INFO,
         label: "Cloudflare request",

@@ -16,3 +16,5 @@ Place your Cloudflare Origin Certificate files here:
 7. Save the certificate as `cert.pem` and the private key as `key.pem` in this directory
 
 > ⚠️ These files are gitignored. Never commit TLS private keys to version control.
+
+Find the certificates here: https://start.1password.com/open/i?a=PBBFARS6Q5EOXC5WXOS6TQFRMQ&v=oa7fc4gu5ka2mjpzceexnx3yoq&i=kuuz2ihw4ihjann3eygh5dwwkm&h=my.1password.com
