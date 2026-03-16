@@ -9,10 +9,10 @@ ENV BUNDLE_PATH=/usr/local/bundle
 ENV PATH=/usr/local/bundle/bin:$PATH
 WORKDIR /app
 
-# Install runtime dependencies (shared)
+# Install runtime dependencies only (no -dev packages)
 RUN apk add --no-cache \
-    postgresql-dev \
-    yaml-dev \
+    postgresql-libs \
+    yaml \
     curl \
     bash \
     tzdata \
@@ -21,8 +21,8 @@ RUN apk add --no-cache \
 # Stage: Bundler
 FROM base AS bundler
 
-# Install build dependencies
-RUN apk add --no-cache build-base
+# Install build dependencies (only needed for compiling native gems)
+RUN apk add --no-cache build-base postgresql-dev yaml-dev
 
 # Configure bundler
 # Configure bundler
