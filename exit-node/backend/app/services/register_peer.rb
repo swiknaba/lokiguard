@@ -1,6 +1,11 @@
 # typed: strict
 # frozen_string_literal: true
 
+require "net/http"
+require "uri"
+require "json"
+require "socket"
+
 class RegisterPeer
   extend T::Sig
 
@@ -32,11 +37,11 @@ class RegisterPeer
       status = "registered"
     end
 
-    # Add peer to WireGuard via docker exec (containers are isolated)
-    # This also re-adds existing peers if the container was restarted
-    success = system(
-      "docker", "exec", "lokiguard-wireguard",
-      "wg", "set", "wg0", "peer", public_key.strip, "allowed-ips", "#{assigned_ip}/32"
+    # Add peer to WireGuard via Docker Engine API over Unix socket
+    # (avoids 600MB docker-cli dependency)
+    success = docker_exec(
+      "lokiguard-wireguard",
+      ["wg", "set", "wg0", "peer", public_key.strip, "allowed-ips", "#{assigned_ip}/32"],
     )
 
     unless success
@@ -71,6 +76,69 @@ class RegisterPeer
   sig { params(public_key: String, ip: String).void }
   private_class_method def self.save_peer(public_key, ip)
     File.open(PEERS_FILE, "a") { _1.puts("#{public_key}:#{ip}") }
+  end
+
+  # Execute a command inside a running Docker container via the Engine API.
+  # Uses the Unix socket at /var/run/docker.sock (mounted as a volume).
+  sig { params(container: String, cmd: T::Array[String]).returns(T::Boolean) }
+  private_class_method def self.docker_exec(container, cmd)
+    socket_path = "/var/run/docker.sock"
+
+    # Step 1: Create exec instance
+    create_body = Oj.dump({ "Cmd" => cmd, "AttachStdout" => true, "AttachStderr" => true }, mode: :compat)
+    create_response = docker_api_request(
+      socket_path,
+      "POST",
+      "/containers/#{container}/exec",
+      create_body,
+    )
+    return false unless create_response.is_a?(Net::HTTPSuccess)
+
+    exec_id = Oj.load(create_response.body, mode: :compat)["Id"]
+    return false if exec_id.nil?
+
+    # Step 2: Start exec
+    start_body = Oj.dump({ "Detach" => false, "Tty" => false }, mode: :compat)
+    start_response = docker_api_request(socket_path, "POST", "/exec/#{exec_id}/start", start_body)
+    start_response.is_a?(Net::HTTPOK)
+  rescue StandardError => e
+    ExitNodeApi.config.logger.error("Docker exec failed: #{e.message}")
+    false
+  end
+
+  sig { params(socket_path: String, method: String, path: String, body: String).returns(Net::HTTPResponse) }
+  private_class_method def self.docker_api_request(socket_path, method, path, body)
+    socket = UNIXSocket.new(socket_path)
+    request = "#{method} #{path} HTTP/1.1\r\n" \
+              "Host: localhost\r\n" \
+              "Content-Type: application/json\r\n" \
+              "Content-Length: #{body.bytesize}\r\n" \
+              "\r\n" \
+              "#{body}"
+    socket.write(request)
+
+    # Parse HTTP response
+    status_line = T.must(socket.gets)
+    _version, status_code, = status_line.split(" ", 3)
+    headers = {}
+    while (line = socket.gets) && line.strip != ""
+      key, value = line.split(": ", 2)
+      headers[T.must(key).downcase] = T.must(value).strip
+    end
+
+    response_body = headers["content-length"] ? (socket.read(headers["content-length"].to_i) || "") : ""
+    socket.close
+
+    # Build a Net::HTTPResponse-like object
+    code = status_code.to_i
+    if code >= 200 && code < 300
+      response = Net::HTTPOK.new("1.1", status_code, "OK")
+    else
+      response = Net::HTTPInternalServerError.new("1.1", status_code, "Error")
+    end
+    response.instance_variable_set(:@body, response_body)
+    response.instance_variable_set(:@read, true)
+    response
   end
 
   sig { params(message: String).returns(ResultType) }
