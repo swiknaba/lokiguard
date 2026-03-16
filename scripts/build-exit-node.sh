@@ -24,6 +24,7 @@ docker compose build --build-arg GIT_SHA=$GIT_SHA "$@"
 
 # Tag images as latest
 log "Tagging images as latest..."
+docker tag lokiguard/exit-node-nginx:$GIT_SHA lokiguard/exit-node-nginx:latest
 docker tag lokiguard/exit-node-api:$GIT_SHA lokiguard/exit-node-api:latest
 docker tag lokiguard/exit-node-bastion:$GIT_SHA lokiguard/exit-node-bastion:latest
 docker tag lokiguard/exit-node-wireguard:$GIT_SHA lokiguard/exit-node-wireguard:latest
