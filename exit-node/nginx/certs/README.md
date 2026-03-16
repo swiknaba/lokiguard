@@ -1,0 +1,18 @@
+# TLS Certificates
+
+Place your Cloudflare Origin Certificate files here:
+
+- `cert.pem` — The origin certificate
+- `key.pem` — The private key
+
+## How to get these from Cloudflare
+
+1. Go to **Cloudflare Dashboard** → **SSL/TLS** → **Origin Server**
+2. Click **Create Certificate**
+3. Select **RSA (2048)** key type
+4. Add `*.example.com` and `example.com` as hostnames
+5. Choose certificate validity (15 years recommended)
+6. Click **Create**
+7. Save the certificate as `cert.pem` and the private key as `key.pem` in this directory
+
+> ⚠️ These files are gitignored. Never commit TLS private keys to version control.

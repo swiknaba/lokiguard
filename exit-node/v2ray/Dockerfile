@@ -26,6 +26,6 @@ COPY entrypoint.sh /entrypoint.sh
 COPY config.json.template /etc/v2ray/config.json.template
 RUN chmod +x /entrypoint.sh
 
-EXPOSE 443/tcp 8443/udp
+EXPOSE 10443/tcp
 
 ENTRYPOINT ["/entrypoint.sh"]

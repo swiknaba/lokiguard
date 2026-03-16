@@ -6,7 +6,8 @@
   },
   "inbounds": [
     {
-      "port": ${TLS_PORT},
+      "port": ${INTERNAL_PORT},
+      "listen": "0.0.0.0",
       "protocol": "vmess",
       "settings": {
         "clients": [
@@ -18,48 +19,8 @@
       },
       "streamSettings": {
         "network": "ws",
-        "security": "tls",
-        "tlsSettings": {
-          "certificates": [
-            {
-              "certificateFile": "${CONFIG_DIR}/cert.pem",
-              "keyFile": "${CONFIG_DIR}/key.pem"
-            }
-          ],
-          "alpn": ["h2", "http/1.1"]
-        },
         "wsSettings": {
-          "path": "${WS_PATH}",
-          "headers": {
-            "Host": "cdn.example.com"
-          }
-        }
-      }
-    },
-    {
-      "port": ${UDP_PORT},
-      "protocol": "vmess",
-      "settings": {
-        "clients": [
-          {
-            "id": "${V2RAY_UUID}",
-            "alterId": 0
-          }
-        ]
-      },
-      "streamSettings": {
-        "network": "kcp",
-        "kcpSettings": {
-          "mtu": 1350,
-          "tti": 50,
-          "uplinkCapacity": 5,
-          "downlinkCapacity": 100,
-          "congestion": false,
-          "readBufferSize": 2,
-          "writeBufferSize": 2,
-          "header": {
-            "type": "dtls"
-          }
+          "path": "${WS_PATH}"
         }
       }
     }

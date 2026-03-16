@@ -38,8 +38,14 @@
       "streamSettings": {
         "network": "ws",
         "security": "tls",
-        "tlsSettings": {"serverName": "${EXIT_NODE_IP}", "allowInsecure": true},
-        "wsSettings": {"path": "${WS_PATH}", "headers": {"Host": "${EXIT_NODE_IP}"}}
+        "tlsSettings": {
+          "serverName": "${EXIT_NODE_IP}",
+          "allowInsecure": false
+        },
+        "wsSettings": {
+          "path": "${WS_PATH}",
+          "headers": {"Host": "${EXIT_NODE_IP}"}
+        }
       }
     }
   ],

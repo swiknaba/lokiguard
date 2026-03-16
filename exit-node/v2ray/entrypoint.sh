@@ -2,12 +2,10 @@
 set -e
 
 CONFIG_DIR="/data"
-TLS_PORT="${V2RAY_TLS_PORT:-443}"
-UDP_PORT="${V2RAY_UDP_PORT:-8443}"
+INTERNAL_PORT="${V2RAY_INTERNAL_PORT:-10443}"
 
 echo "=== LokiGuard V2Ray Server ==="
-echo "TLS Port: ${TLS_PORT}"
-echo "mKCP Port: ${UDP_PORT}"
+echo "Internal Port: ${INTERNAL_PORT} (TLS terminated by nginx)"
 
 # Generate UUID if not provided
 if [ -z "${V2RAY_UUID}" ]; then
@@ -21,17 +19,6 @@ if [ -z "${V2RAY_UUID}" ]; then
 fi
 echo "UUID: ${V2RAY_UUID}"
 
-# Generate self-signed certificate if not exists
-if [ ! -f "${CONFIG_DIR}/cert.pem" ]; then
-    echo "Generating self-signed TLS certificate..."
-    openssl req -x509 -newkey rsa:4096 \
-        -keyout "${CONFIG_DIR}/key.pem" \
-        -out "${CONFIG_DIR}/cert.pem" \
-        -days 365 -nodes \
-        -subj "/CN=cdn.example.com"
-    echo "Certificate generated"
-fi
-
 # Generate random WebSocket path
 if [ ! -f "${CONFIG_DIR}/ws_path" ]; then
     WS_PATH="/$(head /dev/urandom | tr -dc a-z0-9 | head -c 16)"
@@ -41,10 +28,8 @@ else
 fi
 echo "WebSocket Path: ${WS_PATH}"
 
-# Create V2Ray configuration
 # Export variables for envsubst
-export TLS_PORT
-export UDP_PORT
+export INTERNAL_PORT
 export V2RAY_UUID
 export CONFIG_DIR
 export WS_PATH
