@@ -34,21 +34,30 @@ server {
     }
 
     # --- API proxy (for mobile router key exchange) ---
+    # Forward Cloudflare headers for app-level logging
     location /healthz {
         proxy_pass http://api:8080/healthz;
         proxy_set_header Host $host;
+        proxy_set_header CF-IPCountry $http_cf_ipcountry;
+        proxy_set_header CF-Connecting-IP $http_cf_connecting_ip;
     }
     location /node-info {
         proxy_pass http://api:8080/node-info;
         proxy_set_header Host $host;
+        proxy_set_header CF-IPCountry $http_cf_ipcountry;
+        proxy_set_header CF-Connecting-IP $http_cf_connecting_ip;
     }
     location /public-key {
         proxy_pass http://api:8080/public-key;
         proxy_set_header Host $host;
+        proxy_set_header CF-IPCountry $http_cf_ipcountry;
+        proxy_set_header CF-Connecting-IP $http_cf_connecting_ip;
     }
     location /register-peer {
         proxy_pass http://api:8080/register-peer;
         proxy_set_header Host $host;
+        proxy_set_header CF-IPCountry $http_cf_ipcountry;
+        proxy_set_header CF-Connecting-IP $http_cf_connecting_ip;
     }
 
     # --- Camouflage: serve a fake game login page ---
