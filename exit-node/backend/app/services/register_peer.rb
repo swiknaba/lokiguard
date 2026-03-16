@@ -126,7 +126,7 @@ class RegisterPeer
       headers[T.must(key).downcase] = T.must(value).strip
     end
 
-    response_body = headers["content-length"] ? (socket.read(headers["content-length"].to_i) || "") : ""
+    response_body = headers["content-length"] ? socket.read(headers["content-length"].to_i) : ""
     socket.close
 
     # Build a Net::HTTPResponse-like object
