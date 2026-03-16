@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arcane Realms Online - Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter', sans-serif;
+            background: #0a0a12;
+            overflow: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(72, 28, 120, 0.3) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(28, 60, 120, 0.25) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(120, 28, 60, 0.2) 0%, transparent 50%);
+            animation: bgShift 12s ease-in-out infinite alternate;
+            z-index: 0;
+        }
+
+        @keyframes bgShift {
+            0% { opacity: 0.6; transform: scale(1); }
+            100% { opacity: 1; transform: scale(1.1); }
+        }
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: rgba(160, 140, 255, 0.4);
+            border-radius: 50%;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-10vh) rotate(720deg); opacity: 0; }
+        }
+
+        .login-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 420px;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: rgba(16, 16, 28, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(100, 80, 180, 0.25);
+            border-radius: 16px;
+            padding: 48px 40px;
+            box-shadow:
+                0 0 60px rgba(72, 28, 120, 0.15),
+                0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .logo-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            background: linear-gradient(135deg, #7c5cbf, #4a7af5);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            box-shadow: 0 4px 20px rgba(100, 80, 200, 0.3);
+        }
+
+        .logo h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.6rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #c4b5fd, #818cf8, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 2px;
+        }
+
+        .logo p {
+            color: rgba(160, 150, 200, 0.6);
+            font-size: 0.75rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: rgba(180, 170, 220, 0.7);
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(30, 28, 50, 0.8);
+            border: 1px solid rgba(100, 80, 180, 0.2);
+            border-radius: 10px;
+            color: #e0d8f0;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: rgba(120, 100, 220, 0.6);
+            box-shadow: 0 0 0 3px rgba(120, 100, 220, 0.1);
+            background: rgba(35, 32, 60, 0.9);
+        }
+
+        .form-group input::placeholder {
+            color: rgba(120, 110, 160, 0.4);
+        }
+
+        .remember-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+        }
+
+        .remember-row label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: rgba(160, 150, 200, 0.6);
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .remember-row input[type="checkbox"] {
+            accent-color: #7c5cbf;
+        }
+
+        .remember-row a {
+            color: rgba(140, 130, 200, 0.6);
+            font-size: 0.8rem;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .remember-row a:hover {
+            color: #a78bfa;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #6d47b8, #4a6cf5);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: 'Cinzel', serif;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-login::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(100, 70, 200, 0.3);
+        }
+
+        .btn-login:hover::before {
+            left: 100%;
+        }
+
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 24px 0;
+            color: rgba(120, 110, 160, 0.3);
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+        }
+
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(100, 80, 180, 0.15);
+        }
+
+        .divider span { padding: 0 16px; }
+
+        .social-login {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-social {
+            flex: 1;
+            padding: 12px;
+            background: rgba(30, 28, 50, 0.6);
+            border: 1px solid rgba(100, 80, 180, 0.15);
+            border-radius: 10px;
+            color: rgba(180, 170, 220, 0.7);
+            font-size: 0.8rem;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-social:hover {
+            background: rgba(40, 36, 70, 0.8);
+            border-color: rgba(120, 100, 200, 0.3);
+        }
+
+        .signup-link {
+            text-align: center;
+            margin-top: 24px;
+            color: rgba(140, 130, 180, 0.5);
+            font-size: 0.8rem;
+        }
+
+        .signup-link a {
+            color: #a78bfa;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .server-status {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 0.7rem;
+            color: rgba(120, 110, 160, 0.4);
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: #4ade80;
+            border-radius: 50%;
+            margin-right: 4px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .error-msg {
+            background: rgba(180, 40, 60, 0.15);
+            border: 1px solid rgba(180, 40, 60, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 20px;
+            color: #f87171;
+            font-size: 0.8rem;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+
+    <div class="login-container">
+        <div class="login-card">
+            <div class="logo">
+                <div class="logo-icon">⚔️</div>
+                <h1>Arcane Realms</h1>
+                <p>Online</p>
+            </div>
+
+            <div class="error-msg" id="errorMsg">
+                Invalid credentials. Please check your username and password.
+            </div>
+
+            <form id="loginForm" onsubmit="return handleLogin(event)">
+                <div class="form-group">
+                    <label for="username">Username or Email</label>
+                    <input type="text" id="username" name="username" placeholder="Enter your username" autocomplete="username">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password">
+                </div>
+
+                <div class="remember-row">
+                    <label>
+                        <input type="checkbox" checked> Remember me
+                    </label>
+                    <a href="#">Forgot password?</a>
+                </div>
+
+                <button type="submit" class="btn-login">Enter the Realm</button>
+            </form>
+
+            <div class="divider"><span>or continue with</span></div>
+
+            <div class="social-login">
+                <button class="btn-social" onclick="handleLogin(event)">🎮 Steam</button>
+                <button class="btn-social" onclick="handleLogin(event)">🍎 Apple</button>
+                <button class="btn-social" onclick="handleLogin(event)">📧 Google</button>
+            </div>
+
+            <div class="signup-link">
+                New to Arcane Realms? <a href="#">Create Account</a>
+            </div>
+
+            <div class="server-status">
+                <span class="status-dot"></span>
+                EU-West Server &middot; 12,847 online
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Generate floating particles
+        const container = document.getElementById('particles');
+        for (let i = 0; i < 40; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.animationDuration = (8 + Math.random() * 12) + 's';
+            p.style.animationDelay = Math.random() * 10 + 's';
+            p.style.width = p.style.height = (1 + Math.random() * 2) + 'px';
+            container.appendChild(p);
+        }
+
+        // Fake login handler — always shows error after a delay
+        function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.querySelector('.btn-login');
+            btn.textContent = 'Connecting...';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                document.getElementById('errorMsg').style.display = 'block';
+                btn.textContent = 'Enter the Realm';
+                btn.disabled = false;
+            }, 1500 + Math.random() * 1000);
+
+            return false;
+        }
+    </script>
+</body>
+</html>

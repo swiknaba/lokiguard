@@ -12,6 +12,34 @@ volumes:
 
 services:
   # =============================================================================
+  # Nginx Reverse Proxy
+  # TLS termination, V2Ray WebSocket proxy, and GFW camouflage
+  # Port: 443/TCP (HTTPS), 80/TCP (redirect to HTTPS)
+  # =============================================================================
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    image: lokiguard/exit-node-nginx:${GIT_SHA:-latest}
+    container_name: lokiguard-nginx
+    restart: always
+    environment:
+      - SERVER_NAME=${NODE_IP:-exit.example.com}
+      - V2RAY_WS_PATH=${V2RAY_WS_PATH:-/ws}
+      - V2RAY_INTERNAL_PORT=${V2RAY_INTERNAL_PORT:-10443}
+    volumes:
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - v2ray-data:/v2ray-data:ro
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - lokiguard
+    depends_on:
+      - v2ray
+      - api
+
+  # =============================================================================
   # WireGuard VPN Server
   # High-speed, low-latency Layer 3 VPN
   # Port: 51820/UDP
@@ -46,9 +74,9 @@ services:
       retries: 3
 
   # =============================================================================
-  # V2Ray Stealth VPN Server
-  # VMess protocol with TLS (port 443) and mKCP (port 8443)
-  # Designed to evade deep packet inspection
+  # V2Ray Stealth VPN Server (Internal)
+  # VMess over WebSocket — TLS is terminated by nginx
+  # No ports exposed to host (nginx proxies to this container)
   # =============================================================================
   v2ray:
     build:
@@ -58,14 +86,10 @@ services:
     container_name: lokiguard-v2ray
     restart: always
     environment:
-      - V2RAY_TLS_PORT=${V2RAY_TLS_PORT:-443}
-      - V2RAY_UDP_PORT=${V2RAY_UDP_PORT:-8443}
+      - V2RAY_INTERNAL_PORT=${V2RAY_INTERNAL_PORT:-10443}
       - V2RAY_UUID=${V2RAY_UUID:-}
     volumes:
       - v2ray-data:/data
-    ports:
-      - "${V2RAY_TLS_PORT:-443}:443/tcp"
-      - "${V2RAY_UDP_PORT:-8443}:8443/udp"
     networks:
       - lokiguard
     healthcheck:
@@ -103,7 +127,7 @@ services:
   # =============================================================================
   # API Controller
   # Ruby API for health checks, key exchange, and node info
-  # Port: 8080 (internal), optionally exposed via nginx
+  # Port: 8080 (internal + external for mobile router bootstrap)
   # =============================================================================
   api:
     build:
@@ -138,27 +162,3 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-
-  # =============================================================================
-  # Nginx Reverse Proxy (Optional)
-  # HTTPS termination for API
-  # Uncomment to enable
-  # =============================================================================
-  # nginx:
-  #   build:
-  #     context: ./nginx
-  #     dockerfile: Dockerfile
-  #   container_name: lokiguard-nginx
-  #   restart: always
-  #   environment:
-  #     - API_DOMAIN=${API_DOMAIN:-}
-  #     - LETSENCRYPT_EMAIL=${LETSENCRYPT_EMAIL:-}
-  #   volumes:
-  #     - ./nginx/certs:/etc/nginx/certs
-  #   ports:
-  #     - "80:80"
-  #     - "443:443"
-  #   networks:
-  #     - lokiguard
-  #   depends_on:
-  #     - api
