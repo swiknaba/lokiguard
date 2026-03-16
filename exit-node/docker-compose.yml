@@ -28,7 +28,6 @@ services:
       - V2RAY_WS_PATH=${V2RAY_WS_PATH:-/ws}
       - V2RAY_INTERNAL_PORT=${V2RAY_INTERNAL_PORT:-10443}
     volumes:
-      - ./nginx/certs:/etc/nginx/certs:ro
       - v2ray-data:/v2ray-data:ro
     ports:
       - "80:80"
