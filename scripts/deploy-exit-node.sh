@@ -36,19 +36,19 @@ set -e
 cd /root/exit-node
 
 echo "[REMOTE] Stopping existing containers..."
-docker compose down || true
+docker-compose down || true
 
 echo "[REMOTE] Building images..."
-docker compose build
+docker-compose build
 
 echo "[REMOTE] Starting services..."
-docker compose up -d
+docker-compose up -d
 
 echo "[REMOTE] Waiting for services to start..."
 sleep 5
 
 echo "[REMOTE] Service status:"
-docker compose ps
+docker-compose ps
 REMOTE_SCRIPT
 
 # 3. Verify deployment
