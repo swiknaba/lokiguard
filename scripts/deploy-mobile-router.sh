@@ -3,22 +3,31 @@ set -e
 
 #
 # LokiGuard Mobile Router - Deploy to Raspberry Pi
-# Syncs config/scripts, optionally transfers image, and restarts the container
+#
+# Builds the image (if not already built), transfers it to the Pi, syncs
+# config/scripts, and restarts. This is the standard deploy flow.
 #
 # Usage:
-#   ./scripts/deploy-mobile-router.sh [PI_IP]                  # sync config + restart only
-#   ./scripts/deploy-mobile-router.sh [PI_IP] --with-image     # also transfer new Docker image
+#   ./scripts/deploy-mobile-router.sh [PI_IP]               # full deploy (build + transfer + restart)
+#   ./scripts/deploy-mobile-router.sh [PI_IP] --config-only  # sync scripts/config + restart (no image)
+#
+# Finding the Pi's IP:
+#   The Pi creates its own WiFi hotspot at 192.168.4.1, but you deploy via
+#   the Pi's upstream WiFi interface. To find the right IP:
+#     1. Check your home router's DHCP leases for "lokiguard"
+#     2. Or SSH into the Pi via hotspot first: ssh admin@192.168.4.1
+#        then run: ip addr show wlan0 | grep inet
 #
 
 PI_HOST="${1:-192.168.4.1}"
 PI_USER="admin"
 SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-TRANSFER_IMAGE=false
+CONFIG_ONLY=false
 
-# Check for --with-image flag (any argument position)
+# Check for --config-only flag
 for arg in "$@"; do
-    if [ "$arg" = "--with-image" ]; then
-        TRANSFER_IMAGE=true
+    if [ "$arg" = "--config-only" ]; then
+        CONFIG_ONLY=true
     fi
 done
 
@@ -37,15 +46,18 @@ warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 
 log "Deploying LokiGuard Mobile Router to $PI_USER@$PI_HOST..."
 
-# 1. Transfer image (only if --with-image flag is set)
-if [ "$TRANSFER_IMAGE" = true ]; then
+# 1. Build image if needed (skip for --config-only)
+if [ "$CONFIG_ONLY" = false ]; then
     if [ ! -f "$SCRIPT_DIR/build/image.tar" ]; then
-        warn "No built image found. Run build-mobile-router.sh first."
-        exit 1
+        log "No image found. Building..."
+        "$SCRIPT_DIR/scripts/build-mobile-router.sh"
     fi
+
     IMAGE_SIZE=$(du -h "$SCRIPT_DIR/build/image.tar" | cut -f1)
     log "Transferring image ($IMAGE_SIZE)..."
     scp $SSH_OPTS "$SCRIPT_DIR/build/image.tar" "$PI_USER@$PI_HOST:~/lokiguard-image.tar"
+else
+    log "Config-only mode (skipping image transfer)"
 fi
 
 # 2. Sync configuration files and scripts
