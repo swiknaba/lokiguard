@@ -11,7 +11,15 @@ RESOLVED_IP_FILE="/var/run/lokiguard/resolved-ip"
 
 echo "Switching to mode: ${MODE}"
 
-# 0. Pre-resolve DNS BEFORE kill switch (while network is still open)
+# 0. Restore upstream DNS BEFORE anything else
+# Previous mode switch may have set resolv.conf to 9.9.9.9 (tunnel DNS).
+# We need the home router's DNS to pre-resolve hostnames.
+UPSTREAM_GW=$(ip route show default 2>/dev/null | awk '{print $3}' | head -1)
+if [ -n "$UPSTREAM_GW" ]; then
+    echo "nameserver ${UPSTREAM_GW}" > /etc/resolv.conf
+fi
+
+# 0.1 Pre-resolve DNS BEFORE kill switch (while network is still open)
 # Get the exit node URL (host:port format)
 EXIT_NODE_URL=""
 if [ -f "$CURRENT_NODE_FILE" ]; then
@@ -32,13 +40,11 @@ if [ -n "$EXIT_NODE_URL" ]; then
     
     if [ -n "$RESOLVED_IP" ]; then
         echo "  Resolved ${HOSTNAME} -> ${RESOLVED_IP}"
-        # Save resolved IP for later use
         echo "${RESOLVED_IP}:${PORT}" > "$RESOLVED_IP_FILE"
-        # Also update the current node URL with the IP
-        echo "${RESOLVED_IP}:${PORT}" > "$CURRENT_NODE_FILE"
         export EXIT_NODE_API_URL="${RESOLVED_IP}:${PORT}"
     else
         echo "  Warning: Could not resolve ${HOSTNAME}, will try with hostname"
+        export EXIT_NODE_API_URL="${EXIT_NODE_URL}"
     fi
 fi
 
