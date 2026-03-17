@@ -17,7 +17,9 @@ NC='\033[0m'
 log() { echo -e "${GREEN}[DEPLOY]${NC} $1"; }
 warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 
+GIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 log "Deploying LokiGuard Exit Node to $EXIT_NODE_HOST..."
+log "Version: $GIT_SHA"
 
 # 1. Sync exit-node files to remote
 log "Syncing files..."
@@ -27,12 +29,14 @@ rsync -avz --progress \
     --exclude 'node_modules' \
     --exclude '__pycache__' \
     --exclude '.DS_Store' \
+    --exclude 'remote-deploy.sh' \
     "$SCRIPT_DIR/exit-node/" "root@$EXIT_NODE_HOST:/root/exit-node/"
 
 # 2. Build and deploy on the server
 log "Building and deploying on server..."
-ssh -i "$SSH_KEY" -o StrictHostKeyChecking=no "root@$EXIT_NODE_HOST" bash -s <<'REMOTE_SCRIPT'
+ssh -i "$SSH_KEY" -o StrictHostKeyChecking=no "root@$EXIT_NODE_HOST" bash -s <<REMOTE_SCRIPT
 set -e
+export GIT_SHA=$GIT_SHA
 cd /root/exit-node
 
 echo "[REMOTE] Stopping existing containers..."
