@@ -162,20 +162,31 @@ case $MODE in
         done
         echo "V2Ray is listening."
         
-        # Read the exit node IP from the generated V2Ray config
+        # Read the exit node IP from the generated V2Ray config (this is the resolved IP, not a domain)
         CONFIG_FILE="/etc/lokiguard/v2ray/config.json"
-        EXIT_NODE_IP=$(grep -o '"address": *"[^"]*"' "$CONFIG_FILE" | head -1 | cut -d'"' -f4)
+        EXIT_NODE_ADDR=$(grep -o '"address": *"[^"]*"' "$CONFIG_FILE" | head -1 | cut -d'"' -f4)
 
-        if [ -n "$EXIT_NODE_IP" ]; then
-             echo "Allowing encrypted V2Ray traffic to $EXIT_NODE_IP via wlan0..."
-             iptables -A OUTPUT -o wlan0 -d "$EXIT_NODE_IP" -j ACCEPT
+        if [ -n "$EXIT_NODE_ADDR" ]; then
+             echo "Allowing encrypted V2Ray traffic to $EXIT_NODE_ADDR via wlan0..."
+             # Handle both IPv4 and IPv6 addresses
+             if echo "$EXIT_NODE_ADDR" | grep -q ':'; then
+                 # IPv6 address — use ip6tables
+                 ip6tables -A OUTPUT -o wlan0 -d "$EXIT_NODE_ADDR" -j ACCEPT 2>/dev/null || \
+                     echo "Warning: ip6tables rule failed for $EXIT_NODE_ADDR"
+                 # Also allow IPv4 Cloudflare IPs (V2Ray may connect via IPv4 too)
+                 iptables -A OUTPUT -o wlan0 -p tcp --dport 443 -j ACCEPT
+             else
+                 # IPv4 address
+                 iptables -A OUTPUT -o wlan0 -d "$EXIT_NODE_ADDR" -j ACCEPT
+             fi
         else
              echo "Warning: Could not detect Exit Node IP for exclusion."
+             # Allow all port 443 as fallback
+             iptables -A OUTPUT -o wlan0 -p tcp --dport 443 -j ACCEPT
         fi
 
         # Allow DNS from the Pi itself (needed for public IP status check)
         iptables -A OUTPUT -o wlan0 -p udp --dport 53 -j ACCEPT
-        iptables -A OUTPUT -o wlan0 -p tcp --dport 443 -j ACCEPT
 
         # Transparent redirect: intercept TCP from LAN clients, but EXCLUDE
         # traffic destined for the gateway itself (dashboard on port 8080)
@@ -185,7 +196,7 @@ case $MODE in
         # Allow REDIRECT'd packets into V2Ray (they arrive at INPUT with dport 12345)
         iptables -A INPUT -i wlan1 -p tcp --dport 12345 -j ACCEPT
         
-        # Forward LAN traffic (it will hit PREROUTING REDIRECT first)
+        # Forward LAN traffic (for UDP which bypasses V2Ray transparent proxy)
         iptables -A FORWARD -i wlan1 -o wlan0 -j ACCEPT
         iptables -A FORWARD -i wlan0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACCEPT
         
