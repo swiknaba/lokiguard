@@ -30,7 +30,7 @@
       "protocol": "vmess",
       "settings": {
         "vnext": [{
-          "address": "${EXIT_NODE_IP}",
+          "address": "${EXIT_NODE_RESOLVED_IP}",
           "port": ${TLS_PORT},
           "users": [{"id": "${V2RAY_UUID}", "alterId": 0}]
         }]

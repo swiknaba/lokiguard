@@ -52,6 +52,17 @@ export TLS_PORT=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.
 export UDP_PORT=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read).fetch("mkcp_port") rescue "8443"')
 export EXIT_NODE_IP=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read).fetch("ip") rescue "'$WIREGUARD_SERVER_IP'"')
 
+# Resolve the V2Ray domain to an IP now (while DNS is still open via bootstrap)
+# This avoids DNS lookups later when the kill switch may block them
+RESOLVED=$(getent hosts "$EXIT_NODE_IP" 2>/dev/null | awk '{print $1}' | head -1)
+if [ -n "$RESOLVED" ] && [ "$RESOLVED" != "$EXIT_NODE_IP" ]; then
+    echo "Resolved V2Ray endpoint: ${EXIT_NODE_IP} -> ${RESOLVED}"
+    export EXIT_NODE_RESOLVED_IP="$RESOLVED"
+else
+    # EXIT_NODE_IP is already an IP address, or resolution failed
+    export EXIT_NODE_RESOLVED_IP="$EXIT_NODE_IP"
+fi
+
 if [ -z "$V2RAY_UUID" ]; then
     echo "Error: Failed to parse V2Ray UUID from server info."
     echo "Response: $SERVER_INFO"
