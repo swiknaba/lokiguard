@@ -48,6 +48,18 @@ module Kirei::Routing
         controller: Controllers::Api,
         action: "restart_wifi",
       ),
+      Route.new(
+        verb: Verb::POST,
+        path: "/api/speedtest",
+        controller: Controllers::Api,
+        action: "run_speedtest",
+      ),
+      Route.new(
+        verb: Verb::GET,
+        path: "/api/speedtest",
+        controller: Controllers::Api,
+        action: "speedtest_results",
+      ),
     ],
   )
 end

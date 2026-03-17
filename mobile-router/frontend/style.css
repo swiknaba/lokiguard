@@ -324,3 +324,150 @@ footer {
     font-weight: 600;
     color: var(--color-text);
 }
+
+/* Network Diagnostics */
+.speedtest-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    margin-top: 12px;
+    background: rgba(29, 155, 240, 0.1);
+    border-radius: 8px;
+    color: var(--color-primary);
+    font-weight: 500;
+}
+
+.spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--color-border);
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.speedtest-results {
+    margin-top: 16px;
+}
+
+.speed-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.speed-bar-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.speed-label {
+    width: 75px;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+}
+
+.speed-bar-track {
+    flex: 1;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.speed-bar {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.6s ease;
+    min-width: 4px;
+}
+
+.speed-bar-raw {
+    background: linear-gradient(90deg, var(--color-primary), #4ecdc4);
+}
+
+.speed-bar-vpn {
+    background: linear-gradient(90deg, var(--color-fast), var(--color-stealth));
+}
+
+.speed-value {
+    font-size: 0.8rem;
+    font-weight: 600;
+    min-width: 80px;
+    text-align: right;
+}
+
+.diag-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.diag-item {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 10px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.diag-item .label {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+}
+
+.diag-item .value {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.diag-history-header h3 {
+    font-size: 0.85rem;
+    color: var(--color-primary);
+    cursor: pointer;
+    user-select: none;
+    margin-top: 16px;
+}
+
+.diag-history {
+    margin-top: 8px;
+    overflow-x: auto;
+}
+
+#diag-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+}
+
+#diag-history-table th {
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    font-size: 0.65rem;
+    letter-spacing: 0.5px;
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+}
+
+#diag-history-table td {
+    padding: 6px 4px;
+    border-bottom: 1px solid rgba(45, 54, 64, 0.5);
+    color: var(--color-text);
+}
+
+#btn-speedtest:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}

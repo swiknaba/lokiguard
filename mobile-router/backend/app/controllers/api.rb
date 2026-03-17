@@ -62,5 +62,24 @@ module Controllers
         render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 500)
       end
     end
+    # POST /api/speedtest - Run network diagnostics
+    sig { returns(T.anything) }
+    def run_speedtest
+      type = params.fetch("type", "all")
+
+      result = Speedtest.call(type: type)
+
+      if result.success?
+        render(Oj.dump(result.result, mode: :compat), status: 202)
+      else
+        render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 409)
+      end
+    end
+
+    # GET /api/speedtest - Get cached speed test results
+    sig { returns(T.anything) }
+    def speedtest_results
+      render(Oj.dump(Speedtest.results, mode: :compat), status: 200)
+    end
   end
 end

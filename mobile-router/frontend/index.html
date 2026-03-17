@@ -113,6 +113,73 @@
                 </div>
             </section>
 
+            <!-- Network Diagnostics -->
+            <section class="card" id="diagnostics-section">
+                <h2>📊 Network Diagnostics</h2>
+                <div class="action-buttons">
+                    <button class="btn btn-action" id="btn-speedtest" onclick="runSpeedtest()">
+                        🚀 Run Speed Test
+                    </button>
+                </div>
+                <div id="speedtest-status" class="speedtest-status" style="display: none;">
+                    <span class="spinner"></span> Running tests...
+                </div>
+                <div id="speedtest-results" class="speedtest-results" style="display: none;">
+                    <div class="speed-bars">
+                        <div class="speed-bar-group">
+                            <div class="speed-label">Raw WiFi</div>
+                            <div class="speed-bar-track">
+                                <div class="speed-bar speed-bar-raw" id="bar-raw" style="width: 0%"></div>
+                            </div>
+                            <span class="speed-value" id="val-raw">--</span>
+                        </div>
+                        <div class="speed-bar-group">
+                            <div class="speed-label">VPN Tunnel</div>
+                            <div class="speed-bar-track">
+                                <div class="speed-bar speed-bar-vpn" id="bar-vpn" style="width: 0%"></div>
+                            </div>
+                            <span class="speed-value" id="val-vpn">--</span>
+                        </div>
+                    </div>
+                    <div class="diag-grid">
+                        <div class="diag-item">
+                            <span class="label">Latency</span>
+                            <span class="value" id="diag-latency">--</span>
+                        </div>
+                        <div class="diag-item">
+                            <span class="label">Packet Loss</span>
+                            <span class="value" id="diag-loss">--</span>
+                        </div>
+                        <div class="diag-item">
+                            <span class="label">DNS</span>
+                            <span class="value" id="diag-dns">--</span>
+                        </div>
+                        <div class="diag-item">
+                            <span class="label">WiFi Signal</span>
+                            <span class="value" id="diag-signal">--</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- History -->
+                <div class="diag-history-header" onclick="toggleHistory()">
+                    <h3>History ▼</h3>
+                </div>
+                <div id="diag-history" class="diag-history" style="display: none;">
+                    <table id="diag-history-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Mode</th>
+                                <th>Raw</th>
+                                <th>VPN</th>
+                                <th>Latency</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
             <!-- Portal Mode Alert (hidden by default) -->
             <section class="card alert-card" id="portal-alert" style="display: none;">
                 <h2>🏨 Hotel Login Required</h2>
