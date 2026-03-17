@@ -106,3 +106,5 @@ authorized_keys
 *.elf
 *.dat
 *.dtb
+
+exit-node/remote-deploy.sh

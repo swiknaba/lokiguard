@@ -3,14 +3,14 @@ set -e
 
 #
 # LokiGuard Mobile Router - Deploy to Raspberry Pi
-# Syncs pre-built image and config files to Pi
+# Transfers pre-built ARM64 image and starts the container
 #
 
 PI_HOST="${1:-lokiguard.local}"
 PI_USER="admin"
 SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
-# SSH Options for recovery (ignore host key changes) and robust connection
+# SSH Options
 SSH_KEY_OPT=""
 if [ -n "$SSH_KEY" ]; then
     SSH_KEY_OPT="-i $SSH_KEY"
@@ -35,13 +35,9 @@ log "Deploying LokiGuard Mobile Router to $PI_USER@$PI_HOST..."
 # 1. Transfer image
 IMAGE_SIZE=$(du -h "$SCRIPT_DIR/build/image.tar" | cut -f1)
 log "Transferring image ($IMAGE_SIZE)..."
-# 1. Transfer image
-IMAGE_SIZE=$(du -h "$SCRIPT_DIR/build/image.tar" | cut -f1)
-log "Transferring image ($IMAGE_SIZE)..."
 scp $SSH_OPTS "$SCRIPT_DIR/build/image.tar" "$PI_USER@$PI_HOST:~/lokiguard-image.tar"
 
-# 2. Sync configuration files and scripts
-log "Syncing configuration files..."
+# 2. Sync configuration files
 log "Syncing configuration files..."
 rsync -avz --progress -e "ssh $SSH_OPTS" \
     --exclude '.git' \
@@ -55,11 +51,8 @@ rsync -avz --progress -e "ssh $SSH_OPTS" \
     --exclude '.DS_Store' \
     "$SCRIPT_DIR/" "$PI_USER@$PI_HOST:~/lokiguard/"
 
-log "Configuration synced!"
-
-# 3. Setup, Load Image, and Start
-log "Configuring Pi and starting container..."
-
+# 3. Load image and start container
+log "Loading image and starting container..."
 ssh $SSH_OPTS "$PI_USER@$PI_HOST" "bash -s" <<REMOTE_SCRIPT
 set -e
 
@@ -67,7 +60,6 @@ set -e
 if ! command -v docker &> /dev/null; then
     echo "[REMOTE] Docker not found. Running setup script..."
     chmod +x ~/lokiguard/scripts/setup_pi.sh
-    # setup_pi.sh handles docker install (needs sudo)
     sudo ~/lokiguard/scripts/setup_pi.sh
 else
     echo "[REMOTE] Docker is already installed."
@@ -76,17 +68,15 @@ fi
 # B. Load Image
 if [ -f ~/lokiguard-image.tar ]; then
     echo "[REMOTE] Loading Docker image..."
-    # Use sudo because user might not be in docker group yet (requires logout/login)
     sudo docker load < ~/lokiguard-image.tar
     rm ~/lokiguard-image.tar
 else
-    echo "[REMOTE] Warning: No image tar found (maybe sync only?)"
+    echo "[REMOTE] Warning: No image tar found"
 fi
 
 # C. Start Container
 echo "[REMOTE] Restarting Mobile Router..."
 cd ~/lokiguard/mobile-router
-# Use sudo for reliability on first run
 sudo docker compose down || true
 sudo docker compose up -d
 
@@ -95,4 +85,4 @@ REMOTE_SCRIPT
 
 log ""
 log "Mobile Router deployed to $PI_HOST"
-log "Dashboard: http://$PI_HOST:8080"
+log "Dashboard: http://192.168.4.1:8080"
