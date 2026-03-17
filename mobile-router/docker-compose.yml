@@ -67,10 +67,9 @@ services:
       - lokiguard-data:/data
       - ./backend:/app
       - ./frontend:/frontend
-      # Access to host network interfaces (for WiFi)
-      # - /sys/class/net:/sys/class/net:ro
-      # Temperature sensor access (Raspberry Pi)
-      # - /sys/class/thermal:/sys/class/thermal:ro
+      # Mount config and scripts so rsync updates take effect without image rebuild
+      - ./config:/etc/lokiguard/config
+      - ./scripts:/opt/lokiguard/scripts
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
       interval: 30s
