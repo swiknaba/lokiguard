@@ -252,6 +252,129 @@ async function verifyPortalLogin() {
 }
 
 // =============================================================================
+// Network Diagnostics
+// =============================================================================
+
+let speedtestPolling = null;
+
+async function runSpeedtest() {
+    const btn = document.getElementById('btn-speedtest');
+    const statusEl = document.getElementById('speedtest-status');
+    const resultsEl = document.getElementById('speedtest-results');
+
+    btn.disabled = true;
+    btn.textContent = '⏳ Running...';
+    statusEl.style.display = 'flex';
+
+    try {
+        const response = await fetch(`${API_BASE}/api/speedtest`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'all' })
+        });
+
+        if (response.status === 409) {
+            alert('A speed test is already running.');
+            btn.disabled = false;
+            btn.textContent = '🚀 Run Speed Test';
+            statusEl.style.display = 'none';
+            return;
+        }
+
+        // Poll for results
+        speedtestPolling = setInterval(async () => {
+            const res = await fetch(`${API_BASE}/api/speedtest`);
+            const data = await res.json();
+
+            if (!data.running) {
+                clearInterval(speedtestPolling);
+                speedtestPolling = null;
+                btn.disabled = false;
+                btn.textContent = '🚀 Run Speed Test';
+                statusEl.style.display = 'none';
+
+                if (data.results && data.results.length > 0) {
+                    renderSpeedtestResults(data.results[0]);
+                    renderHistory(data.results);
+                }
+            }
+        }, 2000);
+    } catch (error) {
+        console.error('Failed to run speed test:', error);
+        btn.disabled = false;
+        btn.textContent = '🚀 Run Speed Test';
+        statusEl.style.display = 'none';
+        alert('Failed to start speed test.');
+    }
+}
+
+function renderSpeedtestResults(entry) {
+    const resultsEl = document.getElementById('speedtest-results');
+    resultsEl.style.display = 'block';
+
+    const r = entry.results || {};
+
+    const rawMbps = r.raw?.download_mbps || 0;
+    const vpnMbps = r.vpn?.download_mbps || 0;
+    const maxSpeed = Math.max(rawMbps, vpnMbps, 1);
+
+    // Speed bars (percentage of max)
+    document.getElementById('bar-raw').style.width = `${(rawMbps / maxSpeed) * 100}%`;
+    document.getElementById('bar-vpn').style.width = `${(vpnMbps / maxSpeed) * 100}%`;
+    document.getElementById('val-raw').textContent = `${rawMbps} Mbps`;
+    document.getElementById('val-vpn').textContent = `${vpnMbps} Mbps`;
+
+    // Metrics
+    const latency = r.latency?.avg_ms;
+    document.getElementById('diag-latency').textContent = latency != null ? `${latency} ms` : '--';
+
+    const loss = r.latency?.packet_loss;
+    const lossEl = document.getElementById('diag-loss');
+    lossEl.textContent = loss != null ? `${loss}%` : '--';
+    lossEl.style.color = loss > 0 ? '#ff4d4f' : '#00ba7c';
+
+    const dns = r.dns?.dns_ms;
+    document.getElementById('diag-dns').textContent = dns != null ? `${dns} ms` : '--';
+
+    const signal = r.wifi_signal;
+    const signalEl = document.getElementById('diag-signal');
+    signalEl.textContent = signal && signal !== 'unknown' ? `${signal} dBm` : '--';
+}
+
+function renderHistory(results) {
+    const tbody = document.querySelector('#diag-history-table tbody');
+    tbody.innerHTML = results.map(entry => {
+        const r = entry.results || {};
+        const time = new Date(entry.timestamp).toLocaleTimeString();
+        const mode = r.mode || '--';
+        const raw = r.raw?.download_mbps ?? '--';
+        const vpn = r.vpn?.download_mbps ?? '--';
+        const lat = r.latency?.avg_ms ?? '--';
+
+        return `<tr>
+            <td>${time}</td>
+            <td>${mode}</td>
+            <td>${raw} Mbps</td>
+            <td>${vpn} Mbps</td>
+            <td>${lat} ms</td>
+        </tr>`;
+    }).join('');
+}
+
+function toggleHistory() {
+    const el = document.getElementById('diag-history');
+    const header = document.querySelector('.diag-history-header h3');
+
+    if (el.style.display === 'none') {
+        el.style.display = 'block';
+        header.textContent = 'History ▲';
+    } else {
+        el.style.display = 'none';
+        header.textContent = 'History ▼';
+    }
+}
+
+// =============================================================================
 // Initialize
 // =============================================================================
 
@@ -268,9 +391,25 @@ async function fetchVersion() {
     }
 }
 
+// Load existing speedtest results on page load
+async function loadSpeedtestHistory() {
+    try {
+        const response = await fetch(`${API_BASE}/api/speedtest`);
+        const data = await response.json();
+
+        if (data.results && data.results.length > 0) {
+            renderSpeedtestResults(data.results[0]);
+            renderHistory(data.results);
+        }
+    } catch (error) {
+        // No history yet — that's fine
+    }
+}
+
 // Initial fetches
 fetchStatus();
 fetchVersion();
+loadSpeedtestHistory();
 
 // Poll status every 5 seconds
 setInterval(fetchStatus, 5000);
