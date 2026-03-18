@@ -24,12 +24,22 @@ class Status
         portal_required: portal_required,
         exit_node: read_exit_node,
         public_ip: fetch_public_ip,
+        local_ip: fetch_local_ip,
         device_count: count_devices,
         devices: list_devices,
         uptime_seconds: read_uptime,
         system_info: read_system_info,
         wifi_ap: check_wifi_ap_status,
       })
+  end
+
+  sig { returns(T.nilable(String)) }
+  private_class_method def self.fetch_local_ip
+    output = `ip -4 addr show wlan0 2>/dev/null`
+    match = output.match(/inet\s+(\d+\.\d+\.\d+\.\d+)/)
+    match ? match[1] : nil
+  rescue StandardError
+    nil
   end
 
   sig { returns(String) }

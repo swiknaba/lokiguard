@@ -1,6 +1,7 @@
 [Interface]
 PrivateKey = ${PRIVATE_KEY}
 Address = ${WG_CLIENT_IP}/32
+MTU = 1280
 # DNS is handled by dnsmasq, not wg-quick (avoids resolvconf issues in containers)
 
 [Peer]

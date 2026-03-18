@@ -72,6 +72,9 @@ function updateDashboard(data) {
     document.getElementById('exit-node').textContent =
         data.exit_node?.name || '--';
 
+    document.getElementById('local-ip').textContent =
+        data.local_ip || '--';
+
     document.getElementById('public-ip').textContent =
         data.public_ip || '--';
 

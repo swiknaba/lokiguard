@@ -95,4 +95,14 @@ iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p tcp --sport 22 -j ACCEPT
 # Drop everything by default (Kick Switch)
 # Rules to allow VPN traffic will be added by switch-mode.sh
 
-echo "Kill switch enabled. All traffic blocked except LAN management."
+# ==============================================================================
+# MANGLE CHAIN (MTU Blackhole Fixes)
+# ==============================================================================
+
+# Highly restrictive hotel/captive WiFi networks often drop ICMP Fragmentation Needed
+# packets, causing Path MTU Discovery (PMTUD) blackholes. This breaks V2Ray TLS handshakes.
+# Clamping the TCP MSS to 1360 guarantees TCP packets won't exceed 1400 bytes.
+iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1360
+iptables -t mangle -A OUTPUT -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1360
+
+echo "Kill switch & MTU clamps enabled. All unencrypted traffic blocked."

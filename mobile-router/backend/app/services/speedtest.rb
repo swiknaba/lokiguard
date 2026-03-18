@@ -5,7 +5,7 @@ class Speedtest
   extend T::Sig
 
   MAX_RESULTS = T.let(20, Integer)
-  EXIT_NODE_IP_FILE = T.let("/var/run/lokiguard/current-node-ip", String)
+  EXIT_NODE_IP_FILE = T.let("/var/run/lokiguard/resolved-ip", String)
   CURRENT_MODE_FILE = T.let("/var/run/lokiguard/current-mode", String)
 
   ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
@@ -99,14 +99,16 @@ class Speedtest
 
   sig { returns(T::Hash[String, T.untyped]) }
   private_class_method def self.run_latency
-    exit_node = File.exist?(EXIT_NODE_IP_FILE) ? File.read(EXIT_NODE_IP_FILE).strip : "9.9.9.9"
+    exit_node_raw = File.exist?(EXIT_NODE_IP_FILE) ? File.read(EXIT_NODE_IP_FILE).strip : "9.9.9.9"
+    exit_node = exit_node_raw.split(":").first
+    exit_node = "9.9.9.9" if exit_node.nil? || exit_node.empty?
     cmd = "ping -c 5 -W 3 #{exit_node} 2>&1"
     output = `#{cmd}`
 
     loss_match = output.match(/(\d+)% packet loss/)
     loss = loss_match ? loss_match[1].to_i : 100
 
-    rtt_match = output.match(%r{rtt min/avg/max/mdev = [^/]+/([^/]+)/})
+    rtt_match = output.match(/min\/avg\/max[^\s=]* = [^\/]+\/([^\/]+)\//)
     rtt = rtt_match ? rtt_match[1].to_f : 0.0
 
     {
