@@ -53,8 +53,8 @@ export UDP_PORT=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.
 export EXIT_NODE_IP=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read).fetch("ip") rescue "'$WIREGUARD_SERVER_IP'"')
 
 # Resolve the V2Ray domain to an IP now (while DNS is still open via bootstrap)
-# This avoids DNS lookups later when the kill switch may block them
-RESOLVED=$(getent hosts "$EXIT_NODE_IP" 2>/dev/null | awk '{print $1}' | head -1)
+# Force IPv4 to avoid V2Ray failing on IPv4-only WiFi networks with IPv6 DNS hits.
+RESOLVED=$(getent hosts "$EXIT_NODE_IP" 2>/dev/null | awk '{print $1}' | grep '\.' | head -1)
 if [ -n "$RESOLVED" ] && [ "$RESOLVED" != "$EXIT_NODE_IP" ]; then
     echo "Resolved V2Ray endpoint: ${EXIT_NODE_IP} -> ${RESOLVED}"
     export EXIT_NODE_RESOLVED_IP="$RESOLVED"

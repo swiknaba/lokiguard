@@ -34,9 +34,9 @@ if [ -n "$EXIT_NODE_URL" ]; then
     HOSTNAME=$(echo "$EXIT_NODE_URL" | cut -d':' -f1)
     PORT=$(echo "$EXIT_NODE_URL" | cut -d':' -f2)
     
-    # Resolve DNS now while network is open
+    # Resolve DNS now while network is open (force IPv4)
     echo "Pre-resolving DNS for ${HOSTNAME}..."
-    RESOLVED_IP=$(getent hosts "$HOSTNAME" 2>/dev/null | awk '{print $1}' | head -1)
+    RESOLVED_IP=$(getent hosts "$HOSTNAME" 2>/dev/null | awk '{print $1}' | grep '\.' | head -1)
     
     if [ -n "$RESOLVED_IP" ]; then
         echo "  Resolved ${HOSTNAME} -> ${RESOLVED_IP}"
@@ -204,8 +204,6 @@ case $MODE in
         # Transparent DNS redirect: intercept UDP DNS queries on port 53 from wlan1
         # and redirect them to V2Ray's dokodemo-door (port 53535) which forwards to 9.9.9.9
         iptables -t nat -A PREROUTING -i wlan1 -p udp --dport 53 -j REDIRECT --to-ports 53535
-        # Also intercept DNS queries generated LOCALLY on the Pi (for itself)
-        iptables -t nat -A OUTPUT -p udp --dport 53 -j REDIRECT --to-ports 53535
         
         # Allow REDIRECT'd packets into V2Ray (they arrive at INPUT with dport 12345 and 53535)
         iptables -A INPUT -i wlan1 -p tcp --dport 12345 -j ACCEPT
