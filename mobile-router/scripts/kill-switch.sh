@@ -73,6 +73,18 @@ iptables -A OUTPUT -o eth0 -j ACCEPT
 # However, we must allow obtaining upstream IP via DHCP on Uplink
 iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 67:68 -j ACCEPT
 
+# Allow NTP sync (critical for VPN handshakes and SSL)
+iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 123 -j ACCEPT
+
+# Allow DNS (required for public IP check, healthchecks when VPN is down, and bootstrapping)
+iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 53 -j ACCEPT
+iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 53 -j ACCEPT
+
+# Allow HTTP/HTTPS out the uplink directly!
+# This allows `speedtest.sh` raw test to work even with kill switch enabled!
+iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 80 -j ACCEPT
+iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 443 -j ACCEPT
+
 # Allow SSH responses on Uplink (critical for headless management via Uplink IP)
 iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p tcp --sport 22 -j ACCEPT
 

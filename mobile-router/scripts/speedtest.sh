@@ -86,7 +86,8 @@ test_latency() {
     ping_output=$(ping -c 5 -W 3 "$EXIT_NODE_IP" 2>&1)
 
     local packet_loss avg_ms min_ms max_ms
-    packet_loss=$(echo "$ping_output" | grep -oP '\d+(?=% packet loss)')
+    # BusyBox ping output ends with: "x packets transmitted, y packets received, z% packet loss"
+    packet_loss=$(echo "$ping_output" | grep "packet loss" | awk -F', ' '{print $3}' | awk '{print $1}' | sed 's/%//')
     # Parse rtt min/avg/max/mdev line
     local rtt_line
     rtt_line=$(echo "$ping_output" | grep "rtt\|min/avg/max")

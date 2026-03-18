@@ -4,7 +4,7 @@
 # Returns 0 if healthy, 1 if unhealthy
 
 WG_INTERFACE="wg0"
-CHECK_TARGET="1.1.1.1" # Cloudflare DNS as connectivity check
+CHECK_TARGET="9.9.9.9" # Cloudflare DNS as connectivity check
 
 if ! ip link show "$WG_INTERFACE" > /dev/null 2>&1; then
     echo "WireGuard interface $WG_INTERFACE down."

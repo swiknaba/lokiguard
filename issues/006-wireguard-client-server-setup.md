@@ -60,7 +60,7 @@ AllowedIPs = 10.66.66.2/32
 [Interface]
 PrivateKey = <client-private-key>
 Address = 10.66.66.2/32
-DNS = 1.1.1.1
+DNS = 9.9.9.9
 
 [Peer]
 PublicKey = <server-public-key>

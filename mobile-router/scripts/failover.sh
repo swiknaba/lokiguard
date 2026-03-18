@@ -41,10 +41,13 @@ echo "Switching to next node: ${NEXT_NODE_URL}"
 echo "${NEXT_NODE_URL}" > "${CURRENT_NODE_FILE}"
 
 # Trigger Mode Switch to Apply Changes
-# IMPORTANT: Check DEFAULT_MODE first. If explicitly set to 'off', skip VPN entirely.
-echo "DEBUG: failover.sh execution. DEFAULT_MODE='${DEFAULT_MODE}'"
-if [ "${DEFAULT_MODE}" = "off" ]; then
-    echo "DEFAULT_MODE is 'off'. VPN will not start automatically."
+# IMPORTANT: Check current mode first. If explicitly set to 'off', skip VPN entirely.
+# Use fallback to DEFAULT_MODE only if CURRENT_MODE is explicitly none/empty
+MODE=$(cat "${CURRENT_MODE_FILE}" 2>/dev/null || echo "${DEFAULT_MODE:-fast}")
+
+echo "DEBUG: failover.sh execution. MODE='${MODE}'"
+if [ "${MODE}" = "off" ] || [ "${MODE}" = "none" ]; then
+    echo "Current mode is '${MODE}'. VPN will not start automatically."
     echo "off" > "${CURRENT_MODE_FILE}"
     exit 0
 fi

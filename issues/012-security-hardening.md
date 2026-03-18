@@ -50,7 +50,7 @@ iptables -A FORWARD -i tun0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACC
 #!/bin/bash
 # dns-leak-prevention.sh
 
-# Force all DNS through VPN (use exit node or 1.1.1.1)
+# Force all DNS through VPN (use exit node or 9.9.9.9)
 iptables -t nat -A PREROUTING -i wlan1 -p udp --dport 53 -j DNAT --to 10.66.66.1:53
 iptables -t nat -A PREROUTING -i wlan1 -p tcp --dport 53 -j DNAT --to 10.66.66.1:53
 

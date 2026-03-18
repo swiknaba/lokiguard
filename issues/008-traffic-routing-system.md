@@ -22,7 +22,7 @@ Implement traffic routing on the mobile router to switch between Fast (WireGuard
 - Allow local network (192.168.4.0/24) for dashboard access
 
 ### DNS Leak Prevention
-- Force DNS through VPN tunnel (1.1.1.1 or exit node DNS)
+- Force DNS through VPN tunnel (9.9.9.9 or exit node DNS)
 - Block direct DNS requests to upstream
 
 ## Implementation
