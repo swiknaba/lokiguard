@@ -252,6 +252,23 @@ Response: { "name": "home-node", "location": "DE", "protocols": ["wireguard", "v
 3. **LED/OLED status** indicators (optional)
 4. **Performance optimizations**
 
+### Phase 5: Refactoring Speedtest & Fixing VPN Bugs (Current)
+
+**1. Fix VPN Routing Bugs (`switch-mode.sh`)**
+- **Duplicate Rules**: `switch-mode.sh` does not automatically flush the `nat` table between switches. If run multiple times, duplicate `REDIRECT` rules break local DNS.
+  - **Fix**: Make `switch-mode.sh` explicitly execute `kill-switch.sh` as its very first action.
+- **Incorrect V2Ray IP**: The new `dokodemo-door` added `9.9.9.9` to `config.json`. The `grep | head -1` command fetches this IP instead of the V2Ray server IP, causing the kill switch to block the V2Ray tunnel.
+  - **Fix**: Change extraction to `grep -o '"address": *"[^"]*"' | tail -1 | cut -d'"' -f4` to properly extract the V2Ray server's IP address.
+- **Local DNS Leak**: Local Pi queries bypassed the V2Ray DNS redirect because of a rule specifically accepting UDP 53 out `wlan0`.
+  - **Fix**: Remove `iptables -t nat -A OUTPUT -o wlan0 -p udp --dport 53 -j ACCEPT` from stealth mode.
+
+**2. Refactor Speedtest to Ruby (`speedtest.rb`)**
+- Delete `scripts/speedtest.sh`.
+- Execute `curl` and `ping` directly using backticks within `services/speedtest.rb`.
+- Use `curl -w "{...}"` to output JSON directly from the curl command for immediate parsing.
+- Use Ruby Regex to parse Ping outputs (latency, packet loss).
+- Format and push to the ring buffer fully within the Ruby service boundary.
+
 ## File Structure
 ```
 lokiguard/
