@@ -22,7 +22,7 @@ class SwitchMode
 
     # Execute the mode switch script ASYNCHRONOUSLY to avoid blocking the API
     # The script can take 30-60 seconds due to WireGuard retries
-    pid = spawn("#{SCRIPTS_PATH}/switch-mode.sh", mode,
+    pid = Process.spawn("#{SCRIPTS_PATH}/switch-mode.sh", mode,
       out: "/var/log/lokiguard/switch-mode.log",
       err: "/var/log/lokiguard/switch-mode.log"
     )

@@ -56,7 +56,7 @@ class Status
     return true if wg_output.include?("latest handshake")
 
     # Check V2Ray: verify process is running and listening on transparent proxy port
-    system("pgrep v2ray > /dev/null 2>&1")
+    !!system("pgrep v2ray > /dev/null 2>&1")
   end
 
   sig { returns(T::Boolean) }
@@ -184,10 +184,10 @@ class Status
     return nil unless stat1
 
     # Parse: cpu user nice system idle iowait irq softirq steal guest guest_nice
-    parts1 = stat1.split[1..].map(&:to_i)
-    return nil if parts1.empty?
+    parts1 = stat1.split[1..]&.map(&:to_i)
+    return nil if parts1.nil? || parts1.empty?
 
-    idle1 = parts1[3] + parts1[4] # idle + iowait
+    idle1 = parts1.fetch(3, 0) + parts1.fetch(4, 0) # idle + iowait
     total1 = parts1.sum
 
     sleep(0.1)
@@ -195,9 +195,9 @@ class Status
     stat2 = File.readlines("/proc/stat").first
     return nil unless stat2
 
-    parts2 = stat2.split[1..].map(&:to_i)
-    idle2 = parts2[3] + parts2[4]
-    total2 = parts2.sum
+    parts2 = stat2.split[1..]&.map(&:to_i)
+    idle2 = (parts2&.fetch(3, 0) || 0) + (parts2&.fetch(4, 0) || 0)
+    total2 = parts2&.sum || 0
 
     idle_delta = idle2 - idle1
     total_delta = total2 - total1
@@ -221,7 +221,7 @@ class Status
     match = output.match(/throttled=(0x[0-9a-fA-F]+)/)
     return "OK" unless match
 
-    hex_value = match[1].to_i(16)
+    hex_value = match[1].to_s.to_i(16)
     return "OK" if hex_value == 0
 
     issues = []
