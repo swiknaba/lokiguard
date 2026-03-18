@@ -1,11 +1,15 @@
 # typed: strict
 # frozen_string_literal: true
 
+require "oj"
+require "time"
+
 class Speedtest
   extend T::Sig
 
-  SCRIPT_PATH = T.let("/opt/lokiguard/scripts/speedtest.sh", String)
   MAX_RESULTS = T.let(20, Integer)
+  EXIT_NODE_IP_FILE = T.let("/var/run/lokiguard/current-node-ip", String)
+  CURRENT_MODE_FILE = T.let("/var/run/lokiguard/current-mode", String)
 
   ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
 
@@ -29,7 +33,7 @@ class Speedtest
 
     # Run in background thread so the API responds immediately
     Thread.new do
-      run_test(type)
+      run_test
     ensure
       @@running = false # rubocop:disable Style/ClassVars
     end
@@ -44,10 +48,18 @@ class Speedtest
     { running: @@running, results: @@results }
   end
 
-  sig { params(type: String).void }
-  private_class_method def self.run_test(type)
-    output = `bash #{SCRIPT_PATH} #{type} 2>&1`
-    parsed = Oj.load(output.strip, mode: :compat)
+  sig { void }
+  private_class_method def self.run_test
+    mode = File.exist?(CURRENT_MODE_FILE) ? File.read(CURRENT_MODE_FILE).strip : "off"
+    
+    parsed = {
+      "mode" => mode,
+      "raw" => run_curl("--interface wlan0"),
+      "vpn" => run_curl(""), # Empty args means it uses default route (VPN)
+      "latency" => run_latency,
+      "dns" => run_dns,
+      "wifi_signal" => fetch_wifi_signal,
+    }
 
     entry = {
       "timestamp" => Time.now.utc.iso8601,
@@ -61,5 +73,68 @@ class Speedtest
       "timestamp" => Time.now.utc.iso8601,
       "results" => { "error" => e.message },
     })
+  end
+
+  sig { params(extra_args: String).returns(T::Hash[String, T.untyped]) }
+  private_class_method def self.run_curl(extra_args)
+    format_str = '{"time_total":%{time_total},"time_connect":%{time_connect},"time_dns":%{time_namelookup},"download_mbps":%{speed_download}}'
+    cmd = "curl -s -w '#{format_str}' -o /dev/null --max-time 10 #{extra_args} https://speed.cloudflare.com/__down?bytes=10000000"
+    
+    output = `#{cmd}`
+    
+    if output && output.include?("{")
+      data = T.cast(Oj.load(output.strip, mode: :compat), T::Hash[String, T.untyped])
+      
+      mbps = ((data["download_mbps"].to_f * 8.0) / 1_000_000.0).round(2)
+      
+      {
+        "time_total" => data["time_total"].to_f,
+        "time_connect" => data["time_connect"].to_f,
+        "time_dns" => data["time_dns"].to_f,
+        "download_mbps" => mbps,
+      }
+    else
+      { "download_mbps" => 0.0, "time_total" => 0.0, "time_connect" => 0.0, "time_dns" => 0.0 }
+    end
+  rescue StandardError
+    { "download_mbps" => 0.0, "time_total" => 0.0, "time_connect" => 0.0, "time_dns" => 0.0 }
+  end
+
+  sig { returns(T::Hash[String, T.untyped]) }
+  private_class_method def self.run_latency
+    exit_node = File.exist?(EXIT_NODE_IP_FILE) ? File.read(EXIT_NODE_IP_FILE).strip : "9.9.9.9"
+    cmd = "ping -c 5 -W 3 #{exit_node} 2>&1"
+    output = `#{cmd}`
+
+    loss_match = output.match(/(\d+)% packet loss/)
+    loss = loss_match ? loss_match[1].to_i : 100
+
+    rtt_match = output.match(%r{rtt min/avg/max/mdev = [^/]+/([^/]+)/})
+    rtt = rtt_match ? rtt_match[1].to_f : 0.0
+
+    {
+      "packet_loss" => loss,
+      "avg_ms" => rtt,
+    }
+  rescue StandardError
+    { "packet_loss" => 100, "avg_ms" => 0.0 }
+  end
+
+  sig { returns(T::Hash[String, T.untyped]) }
+  private_class_method def self.run_dns
+    start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    `nslookup example.com > /dev/null 2>&1`
+    end_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    
+    { "dns_ms" => ((end_time - start_time) * 1000.0).round(2) }
+  end
+
+  sig { returns(String) }
+  private_class_method def self.fetch_wifi_signal
+    output = `iw dev wlan0 station dump 2>/dev/null`
+    match = output.match(/signal:\s+(-\d+)\s+dBm/)
+    match ? match[1].to_s : "unknown"
+  rescue StandardError
+    "unknown"
   end
 end

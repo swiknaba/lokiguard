@@ -96,6 +96,7 @@ cleanup_bootstrap() {
 case $MODE in
     fast)
         echo "Initializing Fast Mode (WireGuard)..."
+        bash /opt/lokiguard/scripts/kill-switch.sh
         setup_bootstrap
         
         # Run WireGuard setup
@@ -143,6 +144,7 @@ case $MODE in
         
     stealth)
         echo "Initializing Stealth Mode (V2Ray)..."
+        bash /opt/lokiguard/scripts/kill-switch.sh
         setup_bootstrap
         
         # Run V2Ray setup (starts V2Ray with dokodemo-door on local port 12345)
@@ -170,7 +172,7 @@ case $MODE in
         
         # Read the exit node IP from the generated V2Ray config (this is the resolved IP, not a domain)
         CONFIG_FILE="/etc/lokiguard/v2ray/config.json"
-        EXIT_NODE_ADDR=$(grep -o '"address": *"[^"]*"' "$CONFIG_FILE" | head -1 | cut -d'"' -f4)
+        EXIT_NODE_ADDR=$(grep -o '"address": *"[^"]*"' "$CONFIG_FILE" | tail -1 | cut -d'"' -f4)
 
         if [ -n "$EXIT_NODE_ADDR" ]; then
              echo "Allowing encrypted V2Ray traffic to $EXIT_NODE_ADDR via wlan0..."
@@ -203,9 +205,6 @@ case $MODE in
         # and redirect them to V2Ray's dokodemo-door (port 53535) which forwards to 9.9.9.9
         iptables -t nat -A PREROUTING -i wlan1 -p udp --dport 53 -j REDIRECT --to-ports 53535
         # Also intercept DNS queries generated LOCALLY on the Pi (for itself)
-        # BUT explicitly exclude traffic bound out wlan0 (e.g. from speedtest curl --interface wlan0)
-        # AND exclude traffic destined for V2Ray port itself to prevent infinite loops in Dokodemo
-        iptables -t nat -A OUTPUT -o wlan0 -p udp --dport 53 -j ACCEPT
         iptables -t nat -A OUTPUT -p udp --dport 53 -j REDIRECT --to-ports 53535
         
         # Allow REDIRECT'd packets into V2Ray (they arrive at INPUT with dport 12345 and 53535)
