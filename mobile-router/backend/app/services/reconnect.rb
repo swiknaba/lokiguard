@@ -21,7 +21,7 @@ class Reconnect
                    end
 
     # Execute reconnect ASYNCHRONOUSLY to avoid blocking the API
-    pid = spawn("#{SCRIPTS_PATH}/switch-mode.sh", current_mode,
+    pid = Process.spawn("#{SCRIPTS_PATH}/switch-mode.sh", current_mode,
       out: "/var/log/lokiguard/switch-mode.log",
       err: "/var/log/lokiguard/switch-mode.log"
     )
