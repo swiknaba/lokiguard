@@ -3,10 +3,11 @@
 module Kernel
   sig do
     params(
-      command: T.untyped,
-      exception: T::Boolean,
-      opts: T.untyped
+      env: T.untyped,
+      argv0: T.untyped,
+      args: T.untyped,
+      options: T.untyped,
     ).returns(T.nilable(T::Boolean))
   end
-  def system(*command, exception: false, **opts); end
+  def system(env, argv0 = T.unsafe(nil), *args, **options); end
 end

@@ -48,7 +48,7 @@ class Speedtest
   sig { void }
   private_class_method def self.run_test
     mode = File.exist?(CURRENT_MODE_FILE) ? File.read(CURRENT_MODE_FILE).strip : "off"
-    
+
     parsed = {
       "mode" => mode,
       "raw" => run_curl("--interface wlan0"),
@@ -76,14 +76,14 @@ class Speedtest
   private_class_method def self.run_curl(extra_args)
     format_str = '{"time_total":%{time_total},"time_connect":%{time_connect},"time_dns":%{time_namelookup},"download_mbps":%{speed_download}}'
     cmd = "curl -s -w '#{format_str}' -o /dev/null --max-time 10 #{extra_args} https://speed.cloudflare.com/__down?bytes=10000000"
-    
+
     output = `#{cmd}`
-    
-    if output && output.include?("{")
+
+    if output.include?("{")
       data = T.cast(Oj.load(output.strip, mode: :compat), T::Hash[String, T.untyped])
-      
+
       mbps = ((data["download_mbps"].to_f * 8.0) / 1_000_000.0).round(2)
-      
+
       {
         "time_total" => data["time_total"].to_f,
         "time_connect" => data["time_connect"].to_f,
@@ -122,7 +122,7 @@ class Speedtest
     start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     `nslookup example.com > /dev/null 2>&1`
     end_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    
+
     { "dns_ms" => ((end_time - start_time) * 1000.0).round(2) }
   end
 
