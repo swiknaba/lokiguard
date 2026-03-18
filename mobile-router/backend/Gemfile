@@ -14,6 +14,4 @@ gem "logger" # for Ruby 2.5+
 
 gem "tzinfo-data"
 
-group :development do
-  gem "dotenv"
-end
+gem "dotenv"
