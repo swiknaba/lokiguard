@@ -107,6 +107,17 @@ echo "Server Endpoint: ${SERVER_ENDPOINT}"
 export PRIVATE_KEY="${CLIENT_PRIVATE_KEY}"
 # WG_CLIENT_IP already set above
 export SERVER_PUBLIC_KEY="${SERVER_PUBLIC_KEY}"
+
+# Force IPv4 resolution for WireGuard Endpoint
+if echo "$SERVER_ENDPOINT" | grep -q '[a-zA-Z]'; then
+    HOSTNAME=$(echo "$SERVER_ENDPOINT" | cut -d':' -f1)
+    PORT=$(echo "$SERVER_ENDPOINT" | cut -d':' -f2)
+    RESOLVED=$(getent hosts "$HOSTNAME" 2>/dev/null | awk '{print $1}' | grep '\.' | head -1)
+    if [ -n "$RESOLVED" ]; then
+        SERVER_ENDPOINT="${RESOLVED}:${PORT}"
+        echo "Resolved WireGuard endpoint to IPv4: ${SERVER_ENDPOINT}"
+    fi
+fi
 export SERVER_ENDPOINT="${SERVER_ENDPOINT}"
 export DNS_SERVER="${DNS_SERVER:-9.9.9.9}"
 
