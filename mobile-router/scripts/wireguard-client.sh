@@ -108,7 +108,7 @@ export PRIVATE_KEY="${CLIENT_PRIVATE_KEY}"
 # WG_CLIENT_IP already set above
 export SERVER_PUBLIC_KEY="${SERVER_PUBLIC_KEY}"
 export SERVER_ENDPOINT="${SERVER_ENDPOINT}"
-export DNS_SERVER="${DNS_SERVER:-1.1.1.1}"
+export DNS_SERVER="${DNS_SERVER:-9.9.9.9}"
 
 echo "Generating WireGuard config..."
 envsubst < "${WG_TEMPLATE}" > "${WG_CONFIG}"

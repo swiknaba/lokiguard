@@ -52,7 +52,7 @@ services:
       - LAN_GATEWAY=${LAN_GATEWAY:-192.168.4.1}
       - DHCP_RANGE_START=${DHCP_RANGE_START:-192.168.4.10}
       - DHCP_RANGE_END=${DHCP_RANGE_END:-192.168.4.100}
-      - DNS_SERVER=${DNS_SERVER:-1.1.1.1}
+      - DNS_SERVER=${DNS_SERVER:-9.9.9.9}
       # WireGuard
       - WIREGUARD_CLIENT_IP=${WIREGUARD_CLIENT_IP:-10.66.66.2}
       # Health checks

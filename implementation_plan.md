@@ -131,7 +131,7 @@ services:
 ### Key Services Inside Container
 1. **Network Services**:
    - `hostapd`: Broadcasts "lokiguard"
-   - `dnsmasq`: DHCP (192.168.4.2-192.168.4.100), DNS (1.1.1.1)
+   - `dnsmasq`: DHCP (192.168.4.2-192.168.4.100), DNS (9.9.9.9)
    - `wpa_supplicant`: Connects to hotel WiFi
 
 2. **VPN Clients**:
@@ -187,7 +187,7 @@ Response: { "name": "home-node", "location": "DE", "protocols": ["wireguard", "v
 ## Security Measures
 
 ### Mobile Router
-- **DNS**: Force 1.1.1.1 or DNS-over-HTTPS
+- **DNS**: Force 9.9.9.9 or DNS-over-HTTPS
 - **Kill Switch**: `iptables` drops traffic if VPN down
 - **Dashboard**: Bind to LAN only (192.168.4.1)
 

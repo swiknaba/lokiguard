@@ -15,6 +15,16 @@
       }
     },
     {
+      "tag": "dns-in",
+      "protocol": "dokodemo-door",
+      "port": 53535,
+      "settings": {
+        "address": "9.9.9.9",
+        "port": 53,
+        "network": "udp,tcp"
+      }
+    },
+    {
       "tag": "socks-in",
       "protocol": "socks",
       "port": 10808,

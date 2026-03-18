@@ -199,10 +199,26 @@ case $MODE in
         iptables -t nat -A PREROUTING -i wlan1 -p tcp -d "${LAN_SUBNET:-192.168.4.0/24}" -j RETURN
         iptables -t nat -A PREROUTING -i wlan1 -p tcp -j REDIRECT --to-ports 12345
         
-        # Allow REDIRECT'd packets into V2Ray (they arrive at INPUT with dport 12345)
+        # Transparent DNS redirect: intercept UDP DNS queries on port 53 from wlan1
+        # and redirect them to V2Ray's dokodemo-door (port 53535) which forwards to 9.9.9.9
+        iptables -t nat -A PREROUTING -i wlan1 -p udp --dport 53 -j REDIRECT --to-ports 53535
+        # Also intercept DNS queries generated LOCALLY on the Pi (for itself)
+        # BUT explicitly exclude traffic bound out wlan0 (e.g. from speedtest curl --interface wlan0)
+        # AND exclude traffic destined for V2Ray port itself to prevent infinite loops in Dokodemo
+        iptables -t nat -A OUTPUT -o wlan0 -p udp --dport 53 -j ACCEPT
+        iptables -t nat -A OUTPUT -p udp --dport 53 -j REDIRECT --to-ports 53535
+        
+        # Allow REDIRECT'd packets into V2Ray (they arrive at INPUT with dport 12345 and 53535)
         iptables -A INPUT -i wlan1 -p tcp --dport 12345 -j ACCEPT
+        iptables -A INPUT -i wlan1 -p udp --dport 53535 -j ACCEPT
+        # Also allow local Pi queries into the local DNS redirect, and response out
+        iptables -A INPUT -i lo -p udp --dport 53535 -j ACCEPT
+        iptables -A OUTPUT -o lo -p udp --dport 53535 -j ACCEPT
         
         # Forward LAN traffic (for UDP which bypasses V2Ray transparent proxy)
+        # Drop all UDP forwarding EXCEPT DNS, which we redirected in PREROUTING anyway!
+        # DO NOT allow other UDP to leak out wlan0 unencrypted
+        iptables -A FORWARD -i wlan1 -o wlan0 -p udp -j DROP
         iptables -A FORWARD -i wlan1 -o wlan0 -j ACCEPT
         iptables -A FORWARD -i wlan0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACCEPT
         
