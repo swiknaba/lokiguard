@@ -1,9 +1,6 @@
 # typed: strict
 # frozen_string_literal: true
 
-require "oj"
-require "time"
-
 class Speedtest
   extend T::Sig
 
