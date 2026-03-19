@@ -20,7 +20,7 @@ log() { echo -e "${GREEN}[BUILD]${NC} $1"; }
 warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 
 # Get version tag
-GIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "latest")
+GIT_SHA=$("$SCRIPT_DIR/scripts/getversion.sh")
 
 # Check for --fresh flag
 EXTRA_ARGS=""
