@@ -324,8 +324,12 @@ function renderSpeedtestResults(entry) {
     // Speed bars (percentage of max)
     document.getElementById('bar-raw').style.width = `${(rawMbps / maxSpeed) * 100}%`;
     document.getElementById('bar-vpn').style.width = `${(vpnMbps / maxSpeed) * 100}%`;
-    document.getElementById('val-raw').textContent = `${rawMbps} Mbps`;
-    document.getElementById('val-vpn').textContent = `${vpnMbps} Mbps`;
+    
+    const rawPing = r.raw?.time_connect ? ` (${Math.round(r.raw.time_connect * 1000)}ms)` : '';
+    const vpnPing = r.vpn?.time_connect ? ` (${Math.round(r.vpn.time_connect * 1000)}ms)` : '';
+    
+    document.getElementById('val-raw').textContent = `${rawMbps} Mbps${rawPing}`;
+    document.getElementById('val-vpn').textContent = `${vpnMbps} Mbps${vpnPing}`;
 
     // Metrics
     const latency = r.latency?.avg_ms;
@@ -350,15 +354,18 @@ function renderHistory(results) {
         const r = entry.results || {};
         const time = new Date(entry.timestamp).toLocaleTimeString();
         const mode = r.mode || '--';
-        const raw = r.raw?.download_mbps ?? '--';
-        const vpn = r.vpn?.download_mbps ?? '--';
+        
+        const rawSpeed = r.raw?.download_mbps !== undefined ? `${r.raw.download_mbps} Mbps` : '--';
+        const vpnSpeed = r.vpn?.download_mbps !== undefined ? `${r.vpn.download_mbps} Mbps` : '--';
+        const vpnLat = r.vpn?.time_connect ? ` (${Math.round(r.vpn.time_connect * 1000)}ms)` : '';
+        
         const lat = r.latency?.avg_ms ?? '--';
 
         return `<tr>
             <td>${time}</td>
             <td>${mode}</td>
-            <td>${raw} Mbps</td>
-            <td>${vpn} Mbps</td>
+            <td>${rawSpeed}</td>
+            <td>${vpnSpeed}${vpnLat}</td>
             <td>${lat} ms</td>
         </tr>`;
     }).join('');

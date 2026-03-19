@@ -222,8 +222,8 @@ case $MODE in
         # NAT for non-TCP traffic (UDP goes straight out, DNS already handled)
         iptables -t nat -A POSTROUTING -o wlan0 -j MASQUERADE
         
-        # Point Pi's own DNS through the tunnel (not the home router)
-        echo "nameserver 9.9.9.9" > /etc/resolv.conf
+        # Leave Pi's own DNS using Upstream (192.168.1.1) to avoid 9.9.9.9 UDP drop by Hotel
+        # LAN transparent DNS is safely intercepted by PREROUTING above.
         
         # Remove bootstrap rules
         cleanup_bootstrap
