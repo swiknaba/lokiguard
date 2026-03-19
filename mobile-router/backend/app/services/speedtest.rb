@@ -76,11 +76,12 @@ class Speedtest
   private_class_method def self.run_curl(extra_args)
     gw_output = `ip -4 route show default dev wlan0 2>/dev/null`
     gw_match = gw_output.match(/via\s+(\d+\.\d+\.\d+\.\d+)/)
-    hotel_dns = gw_match ? gw_match[1] : ""
+    hotel_dns = gw_match[1] if gw_match
+    hotel_dns ||= ""
 
     nslookup_cmd = hotel_dns.empty? ? "nslookup speed.cloudflare.com" : "nslookup speed.cloudflare.com #{hotel_dns}"
     ns_output = `#{nslookup_cmd} 2>/dev/null`
-    
+
     ip_raw = ""
     # Extract ALL IPv4 addresses and skip the DNS server's IP
     ns_output.scan(/Address:\s+(\d+\.\d+\.\d+\.\d+)/).each do |match|
