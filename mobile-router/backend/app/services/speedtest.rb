@@ -80,8 +80,15 @@ class Speedtest
 
     nslookup_cmd = hotel_dns.empty? ? "nslookup speed.cloudflare.com" : "nslookup speed.cloudflare.com #{hotel_dns}"
     ns_output = `#{nslookup_cmd} 2>/dev/null`
-    ip_match = ns_output.match(/Address:\s+(\d+\.\d+\.\d+\.\d+)/)
-    ip_raw = ip_match ? ip_match[1] : ""
+    
+    ip_raw = ""
+    # Extract ALL IPv4 addresses and skip the DNS server's IP
+    ns_output.scan(/Address:\s+(\d+\.\d+\.\d+\.\d+)/).each do |match|
+      ip = match[0].to_s
+      next if ip == hotel_dns || ip.start_with?("127.", "192.168.", "10.")
+      ip_raw = ip
+      break
+    end
 
     resolve_arg = ip_raw.empty? ? "" : "--resolve speed.cloudflare.com:443:#{ip_raw}"
 

@@ -116,6 +116,7 @@ case $MODE in
              echo "Allowing VPN traffic to ${ENDPOINT}:${PORT}..."
              # Permanent rule for VPN tunnel traffic
              iptables -A OUTPUT -o wlan0 -p udp -d "$ENDPOINT" --dport "$PORT" -j ACCEPT
+             iptables -A OUTPUT -o wlan0 -p icmp -d "$ENDPOINT" -j ACCEPT
              
              # Allow all traffic OUT through the VPN tunnel itself
              iptables -A OUTPUT -o wg0 -j ACCEPT
@@ -195,6 +196,12 @@ case $MODE in
 
         # Allow DNS from the Pi itself (needed for public IP status check)
         iptables -A OUTPUT -o wlan0 -p udp --dport 53 -j ACCEPT
+        
+        # Allow ICMP ping to the physical API Node IP for diagnostics
+        REAL_IP=$(cat "$RESOLVED_IP_FILE" | cut -d: -f1)
+        if [ -n "$REAL_IP" ]; then
+            iptables -A OUTPUT -o wlan0 -p icmp -d "$REAL_IP" -j ACCEPT
+        fi
 
         # Transparent redirect: intercept TCP from LAN clients, but EXCLUDE
         # traffic destined for the gateway itself (dashboard on port 8080)
