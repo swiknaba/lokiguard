@@ -74,7 +74,15 @@ class Speedtest
 
   sig { params(extra_args: String).returns(T::Hash[String, T.untyped]) }
   private_class_method def self.run_curl(extra_args)
-    ip_raw = `getent hosts speed.cloudflare.com 2>/dev/null | awk '{print $1}' | grep '\\.' | head -1`.strip
+    gw_output = `ip -4 route show default dev wlan0 2>/dev/null`
+    gw_match = gw_output.match(/via\s+(\d+\.\d+\.\d+\.\d+)/)
+    hotel_dns = gw_match ? gw_match[1] : ""
+
+    nslookup_cmd = hotel_dns.empty? ? "nslookup speed.cloudflare.com" : "nslookup speed.cloudflare.com #{hotel_dns}"
+    ns_output = `#{nslookup_cmd} 2>/dev/null`
+    ip_match = ns_output.match(/Address:\s+(\d+\.\d+\.\d+\.\d+)/)
+    ip_raw = ip_match ? ip_match[1] : ""
+
     resolve_arg = ip_raw.empty? ? "" : "--resolve speed.cloudflare.com:443:#{ip_raw}"
 
     format_str = '{"time_total":%{time_total},"time_connect":%{time_connect},"time_dns":%{time_namelookup},"download_mbps":%{speed_download}}'
