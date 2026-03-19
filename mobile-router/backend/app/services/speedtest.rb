@@ -74,8 +74,11 @@ class Speedtest
 
   sig { params(extra_args: String).returns(T::Hash[String, T.untyped]) }
   private_class_method def self.run_curl(extra_args)
+    ip_raw = `getent hosts speed.cloudflare.com 2>/dev/null | awk '{print $1}' | grep '\\.' | head -1`.strip
+    resolve_arg = ip_raw.empty? ? "" : "--resolve speed.cloudflare.com:443:#{ip_raw}"
+
     format_str = '{"time_total":%{time_total},"time_connect":%{time_connect},"time_dns":%{time_namelookup},"download_mbps":%{speed_download}}'
-    cmd = "curl -s -w '#{format_str}' -o /dev/null --max-time 10 #{extra_args} https://speed.cloudflare.com/__down?bytes=10000000"
+    cmd = "curl -s -w '#{format_str}' -o /dev/null --max-time 10 #{resolve_arg} #{extra_args} https://speed.cloudflare.com/__down?bytes=10000000"
 
     output = `#{cmd}`
 
