@@ -17,7 +17,7 @@ NC='\033[0m'
 log() { echo -e "${GREEN}[DEPLOY]${NC} $1"; }
 warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 
-GIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+GIT_SHA=$("$SCRIPT_DIR/scripts/getversion.sh")
 log "Deploying LokiGuard Exit Node to $EXIT_NODE_HOST..."
 log "Version: $GIT_SHA"
 
