@@ -241,6 +241,12 @@ class Sequel::ConnectionPool
 
   private
 
+  # Only for use by extension that need to disconnect a connection inside acquire.
+  # Takes the connection and any arguments accepted by acquire.
+  #
+  # source://sequel//lib/sequel/connection_pool.rb#136
+  def disconnect_acquired_connection(conn, *_arg1); end
+
   # Remove the connection from the pool.  For threaded connections, this should be
   # called without the mutex, because the disconnection may block.
   #
@@ -251,13 +257,13 @@ class Sequel::ConnectionPool
   #
   # @return [Boolean]
   #
-  # source://sequel//lib/sequel/connection_pool.rb#135
+  # source://sequel//lib/sequel/connection_pool.rb#141
   def disconnect_error?(exception); end
 
   # Return a new connection by calling the connection proc with the given server name,
   # and checking for connection errors.
   #
-  # source://sequel//lib/sequel/connection_pool.rb#141
+  # source://sequel//lib/sequel/connection_pool.rb#147
   def make_new(server); end
 end
 
@@ -2972,7 +2978,7 @@ class Sequel::Dataset
   #          given, an empty hash is used.  This can be used to use a hash with
   #          a default value or default proc.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#901
+  # source://sequel//lib/sequel/dataset/actions.rb#910
   def as_hash(key_column, value_column = T.unsafe(nil), opts = T.unsafe(nil)); end
 
   # Returns sets for column values for each record in the dataset.
@@ -3635,6 +3641,15 @@ class Sequel::Dataset
   #   DB[:table].import([:x, :y], DB[:table2].select(:a, :b))
   #   # INSERT INTO table (x, y) SELECT a, b FROM table2
   #
+  # The return value of this method is undefined and should not be used,
+  # except in two cases:
+  #
+  # * When the <tt>return: :primary_key</tt> option is used.
+  # * On PostgreSQL, when the dataset uses RETURNING. In this case, if
+  #   a single value is returned per row, the return value is an array
+  #   of those values. If multiple values are returned per row, the
+  #   return value is an array of hashes.
+  #
   # Options:
   # :commit_every :: Open a new transaction for every given number of
   #                  records. For example, if you provide a value of 50,
@@ -3654,7 +3669,7 @@ class Sequel::Dataset
   #
   # @raise [Error]
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#391
+  # source://sequel//lib/sequel/dataset/actions.rb#400
   def import(columns, values, opts = T.unsafe(nil)); end
 
   # source://sequel//lib/sequel/dataset/query.rb#626
@@ -3697,7 +3712,7 @@ class Sequel::Dataset
   #   DB[:items].insert([:a, :b], DB[:old_items])
   #   # INSERT INTO items (a, b) SELECT * FROM old_items
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#447
+  # source://sequel//lib/sequel/dataset/actions.rb#456
   def insert(*values, &block); end
 
   # Returns an INSERT SQL query string.  See +insert+.
@@ -3856,7 +3871,7 @@ class Sequel::Dataset
   #
   # @raise [Error]
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#466
+  # source://sequel//lib/sequel/dataset/actions.rb#475
   def last(*args, &block); end
 
   # Marks this dataset as a lateral dataset.  If used in another dataset's FROM
@@ -3939,7 +3954,7 @@ class Sequel::Dataset
   #   DB[:table].map([:id, :name]) # SELECT * FROM table
   #   # => [[1, 'A'], [2, 'B'], [3, 'C'], ...]
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#485
+  # source://sequel//lib/sequel/dataset/actions.rb#494
   def map(column = T.unsafe(nil), &block); end
 
   # Returns the maximum value for the given column/expression.
@@ -3950,7 +3965,7 @@ class Sequel::Dataset
   #   DB[:table].max{function(column)} # SELECT max(function(column)) FROM table LIMIT 1
   #   # => 7
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#506
+  # source://sequel//lib/sequel/dataset/actions.rb#515
   def max(arg = T.unsafe(nil), &block); end
 
   # Execute a MERGE statement, which allows for INSERT, UPDATE, and DELETE
@@ -3999,7 +4014,7 @@ class Sequel::Dataset
   # * DELETE clause requires a condition
   # * DELETE clause only affects rows updated by UPDATE clause
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#556
+  # source://sequel//lib/sequel/dataset/actions.rb#565
   def merge; end
 
   # Return a dataset with a WHEN MATCHED THEN DELETE clause added to the
@@ -4067,7 +4082,7 @@ class Sequel::Dataset
   #   DB[:table].min{function(column)} # SELECT min(function(column)) FROM table LIMIT 1
   #   # => 0
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#567
+  # source://sequel//lib/sequel/dataset/actions.rb#576
   def min(arg = T.unsafe(nil), &block); end
 
   # This is a front end for import that allows you to submit an array of
@@ -4083,7 +4098,7 @@ class Sequel::Dataset
   #
   # This respects the same options as #import.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#584
+  # source://sequel//lib/sequel/dataset/actions.rb#593
   def multi_insert(hashes, opts = T.unsafe(nil)); end
 
   # Returns an array of insert statements for inserting multiple records.
@@ -4261,7 +4276,7 @@ class Sequel::Dataset
   #   # SELECT * FROM table WHERE id > 1001 ORDER BY id LIMIT 1000
   #   # ...
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#647
+  # source://sequel//lib/sequel/dataset/actions.rb#656
   def paged_each(opts = T.unsafe(nil)); end
 
   # Append literalization of placeholder literal string to SQL string.
@@ -4537,7 +4552,7 @@ class Sequel::Dataset
   # When using this method, you must be sure that each expression has an alias
   # that Sequel can determine.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#725
+  # source://sequel//lib/sequel/dataset/actions.rb#734
   def select_hash(key_column, value_column, opts = T.unsafe(nil)); end
 
   # Returns a hash with key_column values as keys and an array of value_column values.
@@ -4558,7 +4573,7 @@ class Sequel::Dataset
   # When using this method, you must be sure that each expression has an alias
   # that Sequel can determine.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#746
+  # source://sequel//lib/sequel/dataset/actions.rb#755
   def select_hash_groups(key_column, value_column, opts = T.unsafe(nil)); end
 
   # Selects the column given (either as an argument or as a block), and
@@ -4578,7 +4593,7 @@ class Sequel::Dataset
   # If you provide an array of expressions, you must be sure that each entry
   # in the array has an alias that Sequel can determine.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#766
+  # source://sequel//lib/sequel/dataset/actions.rb#775
   def select_map(column = T.unsafe(nil), &block); end
 
   # Alias for select_append.
@@ -4602,7 +4617,7 @@ class Sequel::Dataset
   # If you provide an array of expressions, you must be sure that each entry
   # in the array has an alias that Sequel can determine.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#785
+  # source://sequel//lib/sequel/dataset/actions.rb#794
   def select_order_map(column = T.unsafe(nil), &block); end
 
   # Returns a copy of the dataset with the given columns added
@@ -4634,7 +4649,7 @@ class Sequel::Dataset
   # If you provide an array of expressions, you must be sure that each entry
   # in the array has an alias that Sequel can determine.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#806
+  # source://sequel//lib/sequel/dataset/actions.rb#815
   def select_set(column = T.unsafe(nil), &block); end
 
   # source://sequel//lib/sequel/dataset/sql.rb#267
@@ -4696,7 +4711,7 @@ class Sequel::Dataset
   #   DB[:test].single_record # SELECT * FROM test LIMIT 1
   #   # => {:column_name=>'value'}
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#823
+  # source://sequel//lib/sequel/dataset/actions.rb#832
   def single_record; end
 
   # Returns the first record in dataset, without limiting the dataset. Returns nil if
@@ -4708,7 +4723,7 @@ class Sequel::Dataset
   #   DB[:test].single_record! # SELECT * FROM test
   #   # => {:column_name=>'value'}
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#835
+  # source://sequel//lib/sequel/dataset/actions.rb#844
   def single_record!; end
 
   # Returns the first value of the first record in the dataset.
@@ -4718,7 +4733,7 @@ class Sequel::Dataset
   #   DB[:test].single_value # SELECT * FROM test LIMIT 1
   #   # => 'value'
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#845
+  # source://sequel//lib/sequel/dataset/actions.rb#854
   def single_value; end
 
   # Returns the first value of the first record in the dataset, without limiting the dataset.
@@ -4730,7 +4745,7 @@ class Sequel::Dataset
   #   DB[:test].single_value! # SELECT * FROM test
   #   # => 'value'
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#860
+  # source://sequel//lib/sequel/dataset/actions.rb#869
   def single_value!; end
 
   # Specify that the check for limits/offsets when updating/deleting be skipped for the dataset.
@@ -4778,7 +4793,7 @@ class Sequel::Dataset
   #   DB[:table].sum{function(column)} # SELECT sum(function(column)) FROM table LIMIT 1
   #   # => 10
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#871
+  # source://sequel//lib/sequel/dataset/actions.rb#880
   def sum(arg = T.unsafe(nil), &block); end
 
   # Whether the dataset supports common table expressions, false by default.
@@ -5036,7 +5051,7 @@ class Sequel::Dataset
 
   # Alias of as_hash for backwards compatibility.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#928
+  # source://sequel//lib/sequel/dataset/actions.rb#937
   def to_hash(*a); end
 
   # Returns a hash with one column used as key and the values being an
@@ -5064,7 +5079,7 @@ class Sequel::Dataset
   #          given, an empty hash is used.  This can be used to use a hash with
   #          a default value or default proc.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#956
+  # source://sequel//lib/sequel/dataset/actions.rb#965
   def to_hash_groups(key_column, value_column = T.unsafe(nil), opts = T.unsafe(nil)); end
 
   # Truncates the dataset.  Returns nil.
@@ -5072,7 +5087,7 @@ class Sequel::Dataset
   #   DB[:table].truncate # TRUNCATE table
   #   # => nil
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#986
+  # source://sequel//lib/sequel/dataset/actions.rb#995
   def truncate; end
 
   # Returns a TRUNCATE SQL query string.  See +truncate+
@@ -5196,7 +5211,7 @@ class Sequel::Dataset
   #  # INNER JOIN c ON (c.d = b.e)
   #  # WHERE ((a.f = b.g) AND (a.id = 10))
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1012
+  # source://sequel//lib/sequel/dataset/actions.rb#1021
   def update(values = T.unsafe(nil), &block); end
 
   # Formats an UPDATE statement using the given values.  See +update+.
@@ -5263,7 +5278,7 @@ class Sequel::Dataset
   #   DB[:table].where_all(id: [1,2,3])
   #   # SELECT * FROM table WHERE (id IN (1, 2, 3))
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1027
+  # source://sequel//lib/sequel/dataset/actions.rb#1036
   def where_all(cond, &block); end
 
   # Iterate over all rows matching the given filter condition,
@@ -5273,7 +5288,7 @@ class Sequel::Dataset
   #   DB[:table].where_each(id: [1,2,3]){|row| p row}
   #   # SELECT * FROM table WHERE (id IN (1, 2, 3))
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1041
+  # source://sequel//lib/sequel/dataset/actions.rb#1050
   def where_each(cond, &block); end
 
   # Filter the datasets using the given filter condition, then return a single value.
@@ -5284,7 +5299,7 @@ class Sequel::Dataset
   #   DB[:table].select(:name).where_single_value(id: 1)
   #   # SELECT name FROM table WHERE (id = 1) LIMIT 1
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1056
+  # source://sequel//lib/sequel/dataset/actions.rb#1065
   def where_single_value(cond); end
 
   # Return a clone of the dataset with an addition named window that can be
@@ -5439,45 +5454,45 @@ class Sequel::Dataset
   # Run the given SQL and return an array of all rows.  If a block is given,
   # each row is yielded to the block after all rows are loaded. See with_sql_each.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1069
+  # source://sequel//lib/sequel/dataset/actions.rb#1078
   def with_sql_all(sql, &block); end
 
   # Execute the given SQL and return the number of rows deleted.  This exists
   # solely as an optimization, replacing with_sql(sql).delete.  It's significantly
   # faster as it does not require cloning the current dataset.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1076
+  # source://sequel//lib/sequel/dataset/actions.rb#1085
   def with_sql_delete(sql); end
 
   # Run the given SQL and yield each returned row to the block.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1082
+  # source://sequel//lib/sequel/dataset/actions.rb#1091
   def with_sql_each(sql); end
 
   # Run the given SQL and return the first row, or nil if no rows were returned.
   # See with_sql_each.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1093
+  # source://sequel//lib/sequel/dataset/actions.rb#1102
   def with_sql_first(sql); end
 
   # Execute the given SQL and (on most databases) return the primary key of the
   # inserted row.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1109
+  # source://sequel//lib/sequel/dataset/actions.rb#1118
   def with_sql_insert(sql); end
 
   # Run the given SQL and return the first value in the first row, or nil if no
   # rows were returned.  For this to make sense, the SQL given should select
   # only a single value.  See with_sql_each.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1101
+  # source://sequel//lib/sequel/dataset/actions.rb#1110
   def with_sql_single_value(sql); end
 
   # Execute the given SQL and return the number of rows deleted.  This exists
   # solely as an optimization, replacing with_sql(sql).delete.  It's significantly
   # faster as it does not require cloning the current dataset.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1079
+  # source://sequel//lib/sequel/dataset/actions.rb#1088
   def with_sql_update(sql); end
 
   protected
@@ -5492,27 +5507,27 @@ class Sequel::Dataset
   # and execute each statement it gives separately. A transaction is only used
   # if there are multiple statements to execute.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1119
+  # source://sequel//lib/sequel/dataset/actions.rb#1128
   def _import(columns, values, opts); end
 
   # Return an array of arrays of values given by the symbols in ret_cols.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1131
+  # source://sequel//lib/sequel/dataset/actions.rb#1140
   def _select_map_multiple(ret_cols); end
 
   # Returns an array of the first value in each row.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1136
+  # source://sequel//lib/sequel/dataset/actions.rb#1145
   def _select_map_single; end
 
   # Return a set of arrays of values given by the symbols in ret_cols.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1142
+  # source://sequel//lib/sequel/dataset/actions.rb#1151
   def _select_set_multiple(ret_cols); end
 
   # Returns a set of the first value in each row.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1147
+  # source://sequel//lib/sequel/dataset/actions.rb#1156
   def _select_set_single; end
 
   # Access the cache for the current dataset.  Should be used with caution,
@@ -5569,7 +5584,7 @@ class Sequel::Dataset
 
   # A dataset for returning single values from the current dataset.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1153
+  # source://sequel//lib/sequel/dataset/actions.rb#1162
   def single_value_ds; end
 
   # Return a cloned copy of the current dataset extended with
@@ -5582,14 +5597,14 @@ class Sequel::Dataset
 
   # Cached placeholder literalizer for methods that return values using aggregate functions.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1169
+  # source://sequel//lib/sequel/dataset/actions.rb#1178
   def _aggregate(function, arg); end
 
   # Internals of all and with_sql_all
   #
   # @yield [a]
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1160
+  # source://sequel//lib/sequel/dataset/actions.rb#1169
   def _all(block); end
 
   # Internals of the check_*_allowed! methods
@@ -5621,14 +5636,14 @@ class Sequel::Dataset
   # for the column when records are returned.  Return nil if no hash key
   # can be determined
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1277
+  # source://sequel//lib/sequel/dataset/actions.rb#1286
   def _hash_key_symbol(s, recursing = T.unsafe(nil)); end
 
   # Use a transaction when yielding to the block if multiple values/statements
   # are provided. When only a single value or statement is provided, then yield
   # without using a transaction.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1182
+  # source://sequel//lib/sequel/dataset/actions.rb#1191
   def _import_transaction(values, trans_opts, &block); end
 
   # source://sequel//lib/sequel/dataset/sql.rb#1290
@@ -5684,17 +5699,17 @@ class Sequel::Dataset
 
   # Internals of +select_hash+ and +select_hash_groups+
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1189
+  # source://sequel//lib/sequel/dataset/actions.rb#1198
   def _select_hash(meth, key_column, value_column, opts = T.unsafe(nil)); end
 
   # Internals of +select_map+ and +select_order_map+
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1195
+  # source://sequel//lib/sequel/dataset/actions.rb#1204
   def _select_map(column, order, &block); end
 
   # A cached dataset for a single record for this dataset.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1209
+  # source://sequel//lib/sequel/dataset/actions.rb#1218
   def _single_record_ds; end
 
   # Formats the truncate statement.  Assumes the table given has already been
@@ -5714,14 +5729,14 @@ class Sequel::Dataset
 
   # Loader used for where_all and where_each.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1214
+  # source://sequel//lib/sequel/dataset/actions.rb#1223
   def _where_loader(where_args, where_block); end
 
   # Cached dataset to use for with_sql_#{all,each,first,single_value}.
   # This is used so that the columns returned by the given SQL do not
   # affect the receiver of the with_sql_* method.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1393
+  # source://sequel//lib/sequel/dataset/actions.rb#1402
   def _with_sql_dataset; end
 
   # Add the given filter condition. Arguments:
@@ -5775,7 +5790,7 @@ class Sequel::Dataset
 
   # Automatically alias the given expression if it does not have an identifiable alias.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1221
+  # source://sequel//lib/sequel/dataset/actions.rb#1230
   def auto_alias_expression(v); end
 
   # source://sequel//lib/sequel/dataset/prepared_statements.rb#454
@@ -5901,7 +5916,7 @@ class Sequel::Dataset
   # The default number of rows that can be inserted in a single INSERT statement via import.
   # The default is for no limit.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1232
+  # source://sequel//lib/sequel/dataset/actions.rb#1241
   def default_import_slice; end
 
   # The default :qualify option to use for join tables if one is not specified.
@@ -5917,7 +5932,7 @@ class Sequel::Dataset
 
   # Set the server to use to :default unless it is already set in the passed opts
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1237
+  # source://sequel//lib/sequel/dataset/actions.rb#1246
   def default_server_opts(opts); end
 
   # The strftime format to use when literalizing time (Sequel::SQLTime) values.
@@ -5988,22 +6003,22 @@ class Sequel::Dataset
   # Execute the given select SQL on the database using execute. Use the
   # :read_only server unless a specific server is set.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1247
+  # source://sequel//lib/sequel/dataset/actions.rb#1256
   def execute(sql, opts = T.unsafe(nil), &block); end
 
   # Execute the given SQL on the database using execute_ddl.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1258
+  # source://sequel//lib/sequel/dataset/actions.rb#1267
   def execute_ddl(sql, opts = T.unsafe(nil), &block); end
 
   # Execute the given SQL on the database using execute_dui.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1264
+  # source://sequel//lib/sequel/dataset/actions.rb#1273
   def execute_dui(sql, opts = T.unsafe(nil), &block); end
 
   # Execute the given SQL on the database using execute_insert.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1269
+  # source://sequel//lib/sequel/dataset/actions.rb#1278
   def execute_insert(sql, opts = T.unsafe(nil), &block); end
 
   # Append literalization of array of expressions to SQL string, separating them
@@ -6045,14 +6060,14 @@ class Sequel::Dataset
   # for the column when records are returned.  Raise Error if the hash key
   # symbol cannot be returned.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1297
+  # source://sequel//lib/sequel/dataset/actions.rb#1306
   def hash_key_symbol(s); end
 
   # If s is an array, return an array with the given hash key symbols.
   # Otherwise, return a hash key symbol for the given expression
   # If a hash key symbol cannot be determined, raise an error.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1308
+  # source://sequel//lib/sequel/dataset/actions.rb#1317
   def hash_key_symbols(s); end
 
   # Return two datasets, the first a clone of the receiver with the WITH
@@ -6084,7 +6099,7 @@ class Sequel::Dataset
   # receiver's current order. This yields the row and the array of order expressions
   # to the block, which should return an array of values to use.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1315
+  # source://sequel//lib/sequel/dataset/actions.rb#1324
   def ignore_values_preceding(row); end
 
   # Set the db, opts, and cache for the copy of the dataset.
@@ -6296,7 +6311,7 @@ class Sequel::Dataset
 
   # Downcase identifiers by default when outputing them from the database.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1338
+  # source://sequel//lib/sequel/dataset/actions.rb#1347
   def output_identifier(v); end
 
   # This is run inside .all, after all of the records have been loaded
@@ -6304,7 +6319,7 @@ class Sequel::Dataset
   # a single argument, an array of all returned records.  Does nothing by
   # default, added to make the model eager loading code simpler.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1347
+  # source://sequel//lib/sequel/dataset/actions.rb#1356
   def post_load(all_records); end
 
   # The argument placeholder.  Most databases used unnumbered
@@ -6353,7 +6368,7 @@ class Sequel::Dataset
   # Yields each row as a plain hash to the block if one is given, or returns
   # an array of plain hashes for all rows if a block is not given
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1353
+  # source://sequel//lib/sequel/dataset/actions.rb#1362
   def returning_fetch_rows(sql, &block); end
 
   # source://sequel//lib/sequel/dataset/sql.rb#1539
@@ -6500,7 +6515,7 @@ class Sequel::Dataset
   # implicit aliases in symbols, as well as SQL::AliasedExpression
   # objects.  Other objects are returned as is.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1367
+  # source://sequel//lib/sequel/dataset/actions.rb#1376
   def unaliased_identifier(c); end
 
   # source://sequel//lib/sequel/dataset/sql.rb#1649

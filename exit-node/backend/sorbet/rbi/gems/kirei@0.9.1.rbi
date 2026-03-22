@@ -5,21 +5,21 @@
 # Please instead update this file by running `bin/tapioca gem kirei`.
 
 
-# source://kirei//lib/kirei.rb#30
+# source://kirei//lib/kirei.rb#29
 module Kirei
   class << self
-    # source://kirei//lib/kirei.rb#53
+    # source://kirei//lib/kirei.rb#52
     sig { returns(T.nilable(::Kirei::Config)) }
     def configuration; end
 
     # @return [Kirei::Config, nil]
     #
-    # source://kirei//lib/kirei.rb#53
+    # source://kirei//lib/kirei.rb#52
     def configuration=(_arg0); end
 
     # @yield [T.must(configuration)]
     #
-    # source://kirei//lib/kirei.rb#60
+    # source://kirei//lib/kirei.rb#59
     sig { params(_: T.proc.params(configuration: ::Kirei::Config).void).void }
     def configure(&_); end
   end
@@ -83,6 +83,7 @@ class Kirei::Config < ::T::Struct
   prop :log_default_metadata, T::Hash[::String, T.untyped], default: T.unsafe(nil)
   prop :log_level, ::Kirei::Logging::Level, default: T.unsafe(nil)
   prop :metric_default_tags, T::Hash[::String, T.untyped], default: T.unsafe(nil)
+  prop :metrics_backend, ::Kirei::Metrics::Backend, default: T.unsafe(nil)
   prop :sensitive_keys, T::Array[::Regexp], default: T.unsafe(nil)
   prop :app_name, ::String, default: T.unsafe(nil)
   prop :db_extensions, T::Array[::Symbol], default: T.unsafe(nil)
@@ -156,10 +157,6 @@ module Kirei::Domain::ValueObject
   # source://kirei//lib/kirei/domain/value_object.rb#11
   sig { returns(T.class_of(T::Struct)) }
   def class; end
-
-  # source://kirei//lib/kirei/domain/value_object.rb#28
-  sig { params(other: T.untyped, array_mode: ::Kirei::Services::ArrayComparison::Mode).returns(T::Boolean) }
-  def equal_with_array_mode?(other, array_mode: T.unsafe(nil)); end
 end
 
 # source://kirei//lib/kirei/errors/json_api_error.rb#5
@@ -182,31 +179,25 @@ class Kirei::Errors::JsonApiErrorSource < ::T::Struct
   const :id, T.nilable(::String)
 end
 
-# source://kirei//lib/kirei.rb#44
+# source://kirei//lib/kirei.rb#43
 Kirei::GEM_ROOT = T.let(T.unsafe(nil), String)
 
 # source://kirei//lib/kirei/helpers.rb#5
 module Kirei::Helpers
   class << self
-    # Simplified version from Rails' ActiveSupport
-    #
-    # source://kirei//lib/kirei/helpers.rb#22
-    sig { params(string: T.any(::String, ::Symbol)).returns(T::Boolean) }
-    def blank?(string); end
-
-    # source://kirei//lib/kirei/helpers.rb#27
+    # source://kirei//lib/kirei/helpers.rb#21
     sig { params(object: T.untyped).returns(T.untyped) }
     def deep_stringify_keys(object); end
 
-    # source://kirei//lib/kirei/helpers.rb#32
+    # source://kirei//lib/kirei/helpers.rb#26
     sig { params(object: T.untyped).returns(T.untyped) }
     def deep_stringify_keys!(object); end
 
-    # source://kirei//lib/kirei/helpers.rb#37
+    # source://kirei//lib/kirei/helpers.rb#31
     sig { params(object: T.untyped).returns(T.untyped) }
     def deep_symbolize_keys(object); end
 
-    # source://kirei//lib/kirei/helpers.rb#42
+    # source://kirei//lib/kirei/helpers.rb#36
     sig { params(object: T.untyped).returns(T.untyped) }
     def deep_symbolize_keys!(object); end
 
@@ -218,11 +209,11 @@ module Kirei::Helpers
 
     private
 
-    # source://kirei//lib/kirei/helpers.rb#53
+    # source://kirei//lib/kirei/helpers.rb#47
     sig { params(object: T.untyped, block: ::Proc).returns(T.untyped) }
     def deep_transform_keys(object, &block); end
 
-    # source://kirei//lib/kirei/helpers.rb#72
+    # source://kirei//lib/kirei/helpers.rb#66
     sig { params(object: T.untyped, block: ::Proc).returns(T.untyped) }
     def deep_transform_keys!(object, &block); end
   end
@@ -328,10 +319,115 @@ class Kirei::Logging::Metric
     sig { params(metric_name: ::String, value: ::Integer, tags: T::Hash[::String, T.untyped]).void }
     def call(metric_name, value = T.unsafe(nil), tags: T.unsafe(nil)); end
 
-    # source://kirei//lib/kirei/logging/metric.rb#27
+    # source://kirei//lib/kirei/logging/metric.rb#25
     sig { params(tags: T::Hash[::String, T.untyped]).returns(T::Hash[::String, T.untyped]) }
     def inject_defaults(tags); end
   end
+end
+
+# source://kirei//lib/kirei/metrics/backend.rb#5
+module Kirei::Metrics; end
+
+# @abstract It cannot be directly instantiated. Subclasses must implement the `abstract` methods below.
+#
+# source://kirei//lib/kirei/metrics/backend.rb#6
+class Kirei::Metrics::Backend
+  abstract!
+
+  # @abstract
+  #
+  # source://kirei//lib/kirei/metrics/backend.rb#39
+  sig { abstract.params(name: ::String, value: T.any(::Float, ::Integer), tags: T::Hash[::String, T.untyped]).void }
+  def gauge(name, value, tags: T.unsafe(nil)); end
+
+  # @abstract
+  #
+  # source://kirei//lib/kirei/metrics/backend.rb#19
+  sig { abstract.params(name: ::String, value: T.any(::Float, ::Integer), tags: T::Hash[::String, T.untyped]).void }
+  def increment(name, value = T.unsafe(nil), tags: T.unsafe(nil)); end
+
+  # @abstract
+  #
+  # source://kirei//lib/kirei/metrics/backend.rb#29
+  sig do
+    abstract
+      .params(
+        name: ::String,
+        duration_ms: T.any(::Float, ::Integer),
+        tags: T::Hash[::String, T.untyped]
+      ).void
+  end
+  def measure(name, duration_ms, tags: T.unsafe(nil)); end
+end
+
+# source://kirei//lib/kirei/metrics/logging_backend.rb#6
+class Kirei::Metrics::LoggingBackend < ::Kirei::Metrics::Backend
+  # source://kirei//lib/kirei/metrics/logging_backend.rb#38
+  sig { override.params(name: ::String, value: T.any(::Float, ::Integer), tags: T::Hash[::String, T.untyped]).void }
+  def gauge(name, value, tags: T.unsafe(nil)); end
+
+  # source://kirei//lib/kirei/metrics/logging_backend.rb#16
+  sig { override.params(name: ::String, value: T.any(::Float, ::Integer), tags: T::Hash[::String, T.untyped]).void }
+  def increment(name, value = T.unsafe(nil), tags: T.unsafe(nil)); end
+
+  # source://kirei//lib/kirei/metrics/logging_backend.rb#27
+  sig do
+    override
+      .params(
+        name: ::String,
+        duration_ms: T.any(::Float, ::Integer),
+        tags: T::Hash[::String, T.untyped]
+      ).void
+  end
+  def measure(name, duration_ms, tags: T.unsafe(nil)); end
+end
+
+# source://kirei//lib/kirei/metrics/null_backend.rb#6
+class Kirei::Metrics::NullBackend < ::Kirei::Metrics::Backend
+  # source://kirei//lib/kirei/metrics/null_backend.rb#36
+  sig { override.params(name: ::String, value: T.any(::Float, ::Integer), tags: T::Hash[::String, T.untyped]).void }
+  def gauge(name, value, tags: T.unsafe(nil)); end
+
+  # source://kirei//lib/kirei/metrics/null_backend.rb#16
+  sig { override.params(name: ::String, value: T.any(::Float, ::Integer), tags: T::Hash[::String, T.untyped]).void }
+  def increment(name, value = T.unsafe(nil), tags: T.unsafe(nil)); end
+
+  # source://kirei//lib/kirei/metrics/null_backend.rb#26
+  sig do
+    override
+      .params(
+        name: ::String,
+        duration_ms: T.any(::Float, ::Integer),
+        tags: T::Hash[::String, T.untyped]
+      ).void
+  end
+  def measure(name, duration_ms, tags: T.unsafe(nil)); end
+end
+
+# source://kirei//lib/kirei/metrics/statsd_backend.rb#6
+class Kirei::Metrics::StatsdBackend < ::Kirei::Metrics::Backend
+  # source://kirei//lib/kirei/metrics/statsd_backend.rb#10
+  sig { void }
+  def initialize; end
+
+  # source://kirei//lib/kirei/metrics/statsd_backend.rb#46
+  sig { override.params(name: ::String, value: T.any(::Float, ::Integer), tags: T::Hash[::String, T.untyped]).void }
+  def gauge(name, value, tags: T.unsafe(nil)); end
+
+  # source://kirei//lib/kirei/metrics/statsd_backend.rb#24
+  sig { override.params(name: ::String, value: T.any(::Float, ::Integer), tags: T::Hash[::String, T.untyped]).void }
+  def increment(name, value = T.unsafe(nil), tags: T.unsafe(nil)); end
+
+  # source://kirei//lib/kirei/metrics/statsd_backend.rb#35
+  sig do
+    override
+      .params(
+        name: ::String,
+        duration_ms: T.any(::Float, ::Integer),
+        tags: T::Hash[::String, T.untyped]
+      ).void
+  end
+  def measure(name, duration_ms, tags: T.unsafe(nil)); end
 end
 
 # source://kirei//lib/kirei/model.rb#5
@@ -371,85 +467,85 @@ module Kirei::Model::BaseClassInterface
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#20
+  # source://kirei//lib/kirei/model/base_class_interface.rb#21
   sig { abstract.returns(T.untyped) }
   def all; end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#23
+  # source://kirei//lib/kirei/model/base_class_interface.rb#24
   sig { abstract.params(hash: T.untyped).returns(T.untyped) }
   def create(hash); end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#41
+  # source://kirei//lib/kirei/model/base_class_interface.rb#42
   sig { abstract.returns(T.untyped) }
   def db; end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#44
+  # source://kirei//lib/kirei/model/base_class_interface.rb#45
   sig { abstract.params(sql: T.untyped, params: T.untyped).returns(T.untyped) }
   def exec_sql(sql, params); end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#14
+  # source://kirei//lib/kirei/model/base_class_interface.rb#15
   sig { abstract.params(hash: T.untyped).returns(T.untyped) }
   def find_by(hash); end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#53
+  # source://kirei//lib/kirei/model/base_class_interface.rb#54
   sig { abstract.returns(T.untyped) }
   def generate_human_id; end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#47
+  # source://kirei//lib/kirei/model/base_class_interface.rb#48
   sig { abstract.returns(T.untyped) }
   def human_id_length; end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#50
+  # source://kirei//lib/kirei/model/base_class_interface.rb#51
   sig { abstract.returns(T.untyped) }
   def human_id_prefix; end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#38
+  # source://kirei//lib/kirei/model/base_class_interface.rb#39
   sig { abstract.returns(T.untyped) }
   def query; end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#29
+  # source://kirei//lib/kirei/model/base_class_interface.rb#30
   sig { abstract.params(hash: T.untyped).returns(T.untyped) }
   def resolve(hash); end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#32
+  # source://kirei//lib/kirei/model/base_class_interface.rb#33
   sig { abstract.params(hash: T.untyped).returns(T.untyped) }
   def resolve_first(hash); end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#35
+  # source://kirei//lib/kirei/model/base_class_interface.rb#36
   sig { abstract.returns(T.untyped) }
   def table_name; end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#17
+  # source://kirei//lib/kirei/model/base_class_interface.rb#18
   sig { abstract.params(hash: T.untyped).returns(T.untyped) }
   def where(hash); end
 
   # @abstract
   #
-  # source://kirei//lib/kirei/model/base_class_interface.rb#26
+  # source://kirei//lib/kirei/model/base_class_interface.rb#27
   sig { abstract.params(attributes: T.untyped).void }
   def wrap_jsonb_non_primivitives!(attributes); end
 end
@@ -459,13 +555,13 @@ module Kirei::Model::ClassMethods
   extend T::Generic
   include ::Kirei::Model::BaseClassInterface
 
-  has_attached_class!
+  has_attached_class!(:out)
 
   # source://kirei//lib/kirei/model/class_methods.rb#53
   sig { override.returns(T::Array[T.attached_class]) }
   def all; end
 
-  # source://kirei//lib/kirei/model/class_methods.rb#117
+  # source://kirei//lib/kirei/model/class_methods.rb#123
   sig { params(value: T.any(::Sequel::SQL::Expression, T::Array[::Numeric])).returns(::Sequel::SQL::Expression) }
   def cast_to_vector(value); end
 
@@ -483,26 +579,26 @@ module Kirei::Model::ClassMethods
   sig { override.params(sql: ::String, params: T::Array[T.untyped]).returns(T::Array[T::Hash[::Symbol, T.untyped]]) }
   def exec_sql(sql, params); end
 
-  # source://kirei//lib/kirei/model/class_methods.rb#132
+  # source://kirei//lib/kirei/model/class_methods.rb#138
   sig { override.params(hash: T::Hash[::Symbol, T.untyped]).returns(T.nilable(T.attached_class)) }
   def find_by(hash); end
 
   # Generates a human-readable ID for the record.
   # The ID is prefixed with the table name and an underscore.
   #
-  # source://kirei//lib/kirei/model/class_methods.rb#190
+  # source://kirei//lib/kirei/model/class_methods.rb#196
   sig { override.returns(::String) }
   def generate_human_id; end
 
   # defaults to 6
   #
-  # source://kirei//lib/kirei/model/class_methods.rb#179
+  # source://kirei//lib/kirei/model/class_methods.rb#185
   sig { override.returns(::Integer) }
   def human_id_length; end
 
   # defaults to "model_name" (table_name without the trailing "s")
   #
-  # source://kirei//lib/kirei/model/class_methods.rb#183
+  # source://kirei//lib/kirei/model/class_methods.rb#189
   sig { override.returns(::String) }
   def human_id_prefix; end
 
@@ -520,7 +616,7 @@ module Kirei::Model::ClassMethods
   # Source: https://sorbet.org/docs/tstruct#from_hash-gotchas
   # "strict" defaults to "false".
   #
-  # source://kirei//lib/kirei/model/class_methods.rb#147
+  # source://kirei//lib/kirei/model/class_methods.rb#153
   sig do
     override
       .params(
@@ -530,7 +626,7 @@ module Kirei::Model::ClassMethods
   end
   def resolve(query, strict = T.unsafe(nil)); end
 
-  # source://kirei//lib/kirei/model/class_methods.rb#171
+  # source://kirei//lib/kirei/model/class_methods.rb#177
   sig { override.params(query: ::Sequel::Dataset, strict: T.nilable(T::Boolean)).returns(T.nilable(T.attached_class)) }
   def resolve_first(query, strict = T.unsafe(nil)); end
 
@@ -544,7 +640,12 @@ module Kirei::Model::ClassMethods
   # also add `:pgvector` to the `App.config.db_extensions` array
   # and enable the vector extension on the database.
   #
-  # source://kirei//lib/kirei/model/class_methods.rb#108
+  # Note: Sequel caches `db.schema` results internally (Database#cache_schema is true by default),
+  # so this only hits the database once per table per app lifecycle.
+  #
+  # @see https://github.com/jeremyevans/sequel/blob/master/lib/sequel/extensions/schema_caching.rb
+  #
+  # source://kirei//lib/kirei/model/class_methods.rb#114
   sig { params(column_name: ::String).returns(T::Boolean) }
   def vector_column?(column_name); end
 
@@ -582,23 +683,23 @@ Kirei::Model::HumanIdGenerator::ALLOWED_CHARS_COUNT = T.let(T.unsafe(nil), Integ
 
 # we don't know what Oj does under the hood with the options hash, so don't freeze it
 #
-# source://kirei//lib/kirei.rb#35
+# source://kirei//lib/kirei.rb#34
 Kirei::OJ_OPTIONS = T.let(T.unsafe(nil), Hash)
 
-# source://kirei//lib/kirei/routing/base.rb#7
+# source://kirei//lib/kirei/routing/base.rb#6
 module Kirei::Routing; end
 
-# source://kirei//lib/kirei/routing/base.rb#8
+# source://kirei//lib/kirei/routing/base.rb#7
 class Kirei::Routing::Base
-  # source://kirei//lib/kirei/routing/base.rb#14
+  # source://kirei//lib/kirei/routing/base.rb#13
   sig { params(params: T::Hash[::String, T.untyped]).void }
   def initialize(params: T.unsafe(nil)); end
 
-  # source://kirei//lib/kirei/routing/base.rb#175
+  # source://kirei//lib/kirei/routing/base.rb#254
   sig { params(headers: T::Hash[::String, ::String], env: T::Hash[::String, T.untyped]).void }
   def add_cors_headers(headers, env); end
 
-  # source://kirei//lib/kirei/routing/base.rb#26
+  # source://kirei//lib/kirei/routing/base.rb#25
   sig do
     params(
       env: T::Hash[::String, T.untyped]
@@ -606,18 +707,18 @@ class Kirei::Routing::Base
   end
   def call(env); end
 
-  # source://kirei//lib/kirei/routing/base.rb#158
+  # source://kirei//lib/kirei/routing/base.rb#237
   sig { returns(T::Hash[::String, ::String]) }
   def default_headers; end
 
-  # source://kirei//lib/kirei/routing/base.rb#20
+  # source://kirei//lib/kirei/routing/base.rb#19
   sig { returns(T::Hash[::String, T.untyped]) }
   def params; end
 
   # * "status": defaults to 200
   # * "headers": Kirei adds some default headers for security, but the user can override them
   #
-  # source://kirei//lib/kirei/routing/base.rb#149
+  # source://kirei//lib/kirei/routing/base.rb#157
   sig do
     params(
       body: ::String,
@@ -627,9 +728,54 @@ class Kirei::Routing::Base
   end
   def render(body, status: T.unsafe(nil), headers: T.unsafe(nil)); end
 
+  # Renders a JSON:API-compliant error response.
+  # Wraps an array of JsonApiError structs into { "errors": [...] }.
+  #
+  # source://kirei//lib/kirei/routing/base.rb#211
+  sig do
+    params(
+      errors: T::Array[::Kirei::Errors::JsonApiError],
+      status: ::Integer,
+      headers: T::Hash[::String, ::String]
+    ).returns([::Integer, T::Hash[::String, ::String], T.any(::Proc, T::Array[::String])])
+  end
+  def render_error(errors, status: T.unsafe(nil), headers: T.unsafe(nil)); end
+
+  # Renders a JSON response. Accepts:
+  #   - String: treated as pre-serialized JSON (pass-through)
+  #   - Hash / Array: serialized via Oj.dump
+  #   - Object responding to #serialize (e.g. T::Struct): calls #serialize,
+  #     then Oj.dump if the result is not already a String
+  #   - Anything else: raises ArgumentError
+  #
+  # source://kirei//lib/kirei/routing/base.rb#180
+  sig do
+    params(
+      data: T.untyped,
+      status: ::Integer,
+      headers: T::Hash[::String, ::String]
+    ).returns([::Integer, T::Hash[::String, ::String], T.any(::Proc, T::Array[::String])])
+  end
+  def render_json(data, status: T.unsafe(nil), headers: T.unsafe(nil)); end
+
+  # Renders a response from a Services::Result.
+  # On success, delegates to render_json with the result's value.
+  # On failure, delegates to render_error with the result's errors.
+  #
+  # source://kirei//lib/kirei/routing/base.rb#228
+  sig do
+    params(
+      result: Kirei::Services::Result[T.untyped],
+      status_success: ::Integer,
+      status_failure: ::Integer,
+      headers: T::Hash[::String, ::String]
+    ).returns([::Integer, T::Hash[::String, ::String], T.any(::Proc, T::Array[::String])])
+  end
+  def render_result(result, status_success: T.unsafe(nil), status_failure: T.unsafe(nil), headers: T.unsafe(nil)); end
+
   private
 
-  # source://kirei//lib/kirei/routing/base.rb#201
+  # source://kirei//lib/kirei/routing/base.rb#280
   sig do
     params(
       controller: T.class_of(Kirei::Controller),
@@ -638,16 +784,16 @@ class Kirei::Routing::Base
   end
   def collect_hooks(controller, hooks_type); end
 
-  # source://kirei//lib/kirei/routing/base.rb#23
+  # source://kirei//lib/kirei/routing/base.rb#22
   sig { returns(::Kirei::Routing::Router) }
   def router; end
 
-  # source://kirei//lib/kirei/routing/base.rb#189
+  # source://kirei//lib/kirei/routing/base.rb#268
   sig { params(hooks: T.nilable(T::Set[T.proc.void])).void }
   def run_hooks(hooks); end
 end
 
-# source://kirei//lib/kirei/routing/base.rb#11
+# source://kirei//lib/kirei/routing/base.rb#10
 Kirei::Routing::Base::NOT_FOUND = T.let(T.unsafe(nil), Array)
 
 # source://kirei//lib/kirei/routing/nilable_hooks_type.rb#6
@@ -692,6 +838,14 @@ class Kirei::Routing::Route < ::T::Struct
   const :path, ::String
   const :controller, T.class_of(Kirei::Controller)
   const :action, ::String
+
+  # source://kirei//lib/kirei/routing/route.rb#20
+  sig { returns(T::Boolean) }
+  def dynamic?; end
+
+  # source://kirei//lib/kirei/routing/route.rb#15
+  sig { returns(T::Array[::String]) }
+  def segments; end
 end
 
 # Usage:
@@ -705,49 +859,84 @@ end
 #   ),
 # ])
 #
-# source://kirei//lib/kirei/routing/router.rb#20
+# source://kirei//lib/kirei/routing/router.rb#22
 class Kirei::Routing::Router
   include ::Singleton::SingletonInstanceMethods
   include ::Singleton
   extend ::Singleton::SingletonClassMethods
 
-  # source://kirei//lib/kirei/routing/router.rb#32
+  # source://kirei//lib/kirei/routing/router.rb#38
   sig { void }
   def initialize; end
 
-  # source://kirei//lib/kirei/routing/router.rb#29
+  # source://kirei//lib/kirei/routing/router.rb#35
   sig { returns(T.nilable(T::Hash[::String, T.untyped])) }
   def current_env; end
 
   # @return [Hash{String => T.untyped}, nil]
   #
-  # source://kirei//lib/kirei/routing/router.rb#29
+  # source://kirei//lib/kirei/routing/router.rb#35
   def current_env=(_arg0); end
 
-  # source://kirei//lib/kirei/routing/router.rb#45
+  # source://kirei//lib/kirei/routing/router.rb#47
+  sig { returns(T::Array[::Kirei::Routing::Route]) }
+  def dynamic_routes; end
+
+  # Looks up a static route by exact verb + path match. O(1).
+  #
+  # source://kirei//lib/kirei/routing/router.rb#56
   sig { params(verb: ::Kirei::Routing::Verb, path: ::String).returns(T.nilable(::Kirei::Routing::Route)) }
   def get(verb, path); end
 
-  # source://kirei//lib/kirei/routing/router.rb#37
+  # Resolves a request to a route and extracted path parameters.
+  # Tries static O(1) lookup first, then falls back to dynamic segment matching.
+  #
+  # source://kirei//lib/kirei/routing/router.rb#69
+  sig do
+    params(
+      verb: ::Kirei::Routing::Verb,
+      path: ::String
+    ).returns(T.nilable([::Kirei::Routing::Route, T::Hash[::String, ::String]]))
+  end
+  def resolve(verb, path); end
+
+  # source://kirei//lib/kirei/routing/router.rb#44
   sig { returns(T::Hash[::String, ::Kirei::Routing::Route]) }
   def routes; end
 
+  private
+
+  # Matches a request path against registered dynamic routes.
+  # Returns [Route, extracted_params] or nil.
+  #
+  # source://kirei//lib/kirei/routing/router.rb#96
+  sig do
+    params(
+      verb: ::Kirei::Routing::Verb,
+      path: ::String
+    ).returns(T.nilable([::Kirei::Routing::Route, T::Hash[::String, ::String]]))
+  end
+  def match_dynamic(verb, path); end
+
   class << self
-    # source://kirei//lib/kirei/routing/router.rb#51
+    # source://kirei//lib/kirei/routing/router.rb#77
     sig { params(routes: T::Array[::Kirei::Routing::Route]).void }
     def add_routes(routes); end
 
     private
 
-    # source://kirei//lib/kirei/routing/router.rb#22
+    # source://kirei//lib/kirei/routing/router.rb#24
     def allocate; end
 
-    # source://kirei//lib/kirei/routing/router.rb#22
+    # source://kirei//lib/kirei/routing/router.rb#24
     def new(*_arg0); end
   end
 end
 
-# source://kirei//lib/kirei/routing/router.rb#24
+# source://kirei//lib/kirei/routing/router.rb#30
+Kirei::Routing::Router::ResolveResult = T.type_alias { T.nilable([::Kirei::Routing::Route, T::Hash[::String, ::String]]) }
+
+# source://kirei//lib/kirei/routing/router.rb#26
 Kirei::Routing::Router::RoutesHash = T.type_alias { T::Hash[::String, ::Kirei::Routing::Route] }
 
 # source://kirei//lib/kirei/routing/verb.rb#6
@@ -765,32 +954,8 @@ class Kirei::Routing::Verb < ::T::Enum
   end
 end
 
-# source://kirei//lib/kirei/services/array_comparison.rb#5
+# source://kirei//lib/kirei/services/result.rb#5
 module Kirei::Services; end
-
-# source://kirei//lib/kirei/services/array_comparison.rb#6
-class Kirei::Services::ArrayComparison
-  class << self
-    # source://kirei//lib/kirei/services/array_comparison.rb#24
-    sig do
-      params(
-        array_one: T::Array[T.untyped],
-        array_two: T::Array[T.untyped],
-        mode: ::Kirei::Services::ArrayComparison::Mode
-      ).returns(T::Boolean)
-    end
-    def call(array_one, array_two, mode: T.unsafe(nil)); end
-  end
-end
-
-# source://kirei//lib/kirei/services/array_comparison.rb#9
-class Kirei::Services::ArrayComparison::Mode < ::T::Enum
-  enums do
-    IGNORE_ORDER = new
-    IGNORE_ORDER_AND_DUPLICATES = new
-    STRICT = new
-  end
-end
 
 # source://kirei//lib/kirei/services/result.rb#6
 class Kirei::Services::Result

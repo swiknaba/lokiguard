@@ -9,20 +9,14 @@ module Controllers
     sig { returns(T.anything) }
     def public_key
       result = PublicKey.call
-
-      if result.success?
-        render(Oj.dump(result.result, mode: :compat), status: 200)
-      else
-        render(Oj.dump({ "errors" => result.errors.map(&:serialize) }, mode: :compat), status: 503)
-      end
+      render_result(result, status_failure: 503)
     end
 
     # GET /node-info - Node metadata for dashboard display
     sig { returns(T.anything) }
     def info
       result = NodeInfo.call
-
-      render(Oj.dump(result.result, mode: :compat), status: 200)
+      render_result(result)
     end
 
     # POST /register-peer - Register a WireGuard peer
@@ -30,12 +24,7 @@ module Controllers
     def register_peer
       public_key = params["public_key"]
       result = RegisterPeer.call(public_key: public_key)
-
-      if result.success?
-        render(Oj.dump(result.result, mode: :compat), status: 200)
-      else
-        render(Oj.dump({ "errors" => result.errors.map(&:serialize) }, mode: :compat), status: 400)
-      end
+      render_result(result)
     end
   end
 end
