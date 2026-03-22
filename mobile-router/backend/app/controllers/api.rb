@@ -3,14 +3,12 @@
 
 module Controllers
   class Api < Base
-    extend T::Sig
-
     # GET /api/status - Current VPN and connection status
     sig { returns(T.anything) }
     def status
       result = Status.call
 
-      render(Oj.dump(result.result, mode: :compat), status: 200)
+      render_json(result.result, status: 200)
     end
 
     # POST /api/mode - Switch VPN mode (fast/stealth)
@@ -21,9 +19,9 @@ module Controllers
       result = SwitchMode.call(mode: mode)
 
       if result.success?
-        render(Oj.dump(result.result, mode: :compat), status: 200)
+        render_json(result.result, status: 200)
       else
-        render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 400)
+        render_error(result.errors, status: 400)
       end
     end
 
@@ -33,9 +31,9 @@ module Controllers
       result = Reconnect.call
 
       if result.success?
-        render(Oj.dump(result.result, mode: :compat), status: 200)
+        render_json(result.result, status: 200)
       else
-        render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 500)
+        render_error(result.errors, status: 500)
       end
     end
 
@@ -45,9 +43,9 @@ module Controllers
       result = CaptivePortal.verify
 
       if result.success?
-        render(Oj.dump(result.result, mode: :compat), status: 200)
+        render_json(result.result, status: 200)
       else
-        render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 503)
+        render_error(result.errors, status: 503)
       end
     end
 
@@ -57,11 +55,12 @@ module Controllers
       result = RestartWifi.call
 
       if result.success?
-        render(Oj.dump(result.result, mode: :compat), status: 200)
+        render_json(result.result, status: 200)
       else
-        render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 500)
+        render_error(result.errors, status: 500)
       end
     end
+
     # POST /api/speedtest - Run network diagnostics
     sig { returns(T.anything) }
     def run_speedtest
@@ -70,16 +69,16 @@ module Controllers
       result = Speedtest.call(type: type)
 
       if result.success?
-        render(Oj.dump(result.result, mode: :compat), status: 202)
+        render_json(result.result, status: 202)
       else
-        render(Oj.dump({ errors: result.errors.map { |e| { code: e.code, detail: e.detail } } }, mode: :compat), status: 409)
+        render_error(result.errors, status: 409)
       end
     end
 
     # GET /api/speedtest - Get cached speed test results
     sig { returns(T.anything) }
     def speedtest_results
-      render(Oj.dump(Speedtest.results, mode: :compat), status: 200)
+      render_json(Speedtest.results, status: 200)
     end
   end
 end

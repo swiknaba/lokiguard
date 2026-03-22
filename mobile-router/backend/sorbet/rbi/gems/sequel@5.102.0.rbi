@@ -57,6 +57,26 @@ module Sequel
     # source://sequel//lib/sequel/core.rb#448
     def jdbc(*args, &block); end
 
+    # The preferred method for writing Sequel migrations, using a DSL:
+    #
+    #   Sequel.migration do
+    #     up do
+    #       create_table(:artists) do
+    #         primary_key :id
+    #         String :name
+    #       end
+    #     end
+    #
+    #     down do
+    #       drop_table(:artists)
+    #     end
+    #   end
+    #
+    # Designed to be used with the +Migrator+ class, part of the +migration+ extension.
+    #
+    # source://sequel//lib/sequel/extensions/migration.rb#312
+    def migration(&block); end
+
     # source://sequel//lib/sequel/core.rb#448
     def mock(*args, &block); end
 
@@ -221,6 +241,12 @@ class Sequel::ConnectionPool
 
   private
 
+  # Only for use by extension that need to disconnect a connection inside acquire.
+  # Takes the connection and any arguments accepted by acquire.
+  #
+  # source://sequel//lib/sequel/connection_pool.rb#136
+  def disconnect_acquired_connection(conn, *_arg1); end
+
   # Remove the connection from the pool.  For threaded connections, this should be
   # called without the mutex, because the disconnection may block.
   #
@@ -231,13 +257,13 @@ class Sequel::ConnectionPool
   #
   # @return [Boolean]
   #
-  # source://sequel//lib/sequel/connection_pool.rb#135
+  # source://sequel//lib/sequel/connection_pool.rb#141
   def disconnect_error?(exception); end
 
   # Return a new connection by calling the connection proc with the given server name,
   # and checking for connection errors.
   #
-  # source://sequel//lib/sequel/connection_pool.rb#141
+  # source://sequel//lib/sequel/connection_pool.rb#147
   def make_new(server); end
 end
 
@@ -2952,7 +2978,7 @@ class Sequel::Dataset
   #          given, an empty hash is used.  This can be used to use a hash with
   #          a default value or default proc.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#901
+  # source://sequel//lib/sequel/dataset/actions.rb#910
   def as_hash(key_column, value_column = T.unsafe(nil), opts = T.unsafe(nil)); end
 
   # Returns sets for column values for each record in the dataset.
@@ -3615,6 +3641,15 @@ class Sequel::Dataset
   #   DB[:table].import([:x, :y], DB[:table2].select(:a, :b))
   #   # INSERT INTO table (x, y) SELECT a, b FROM table2
   #
+  # The return value of this method is undefined and should not be used,
+  # except in two cases:
+  #
+  # * When the <tt>return: :primary_key</tt> option is used.
+  # * On PostgreSQL, when the dataset uses RETURNING. In this case, if
+  #   a single value is returned per row, the return value is an array
+  #   of those values. If multiple values are returned per row, the
+  #   return value is an array of hashes.
+  #
   # Options:
   # :commit_every :: Open a new transaction for every given number of
   #                  records. For example, if you provide a value of 50,
@@ -3634,7 +3669,7 @@ class Sequel::Dataset
   #
   # @raise [Error]
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#391
+  # source://sequel//lib/sequel/dataset/actions.rb#400
   def import(columns, values, opts = T.unsafe(nil)); end
 
   # source://sequel//lib/sequel/dataset/query.rb#626
@@ -3677,7 +3712,7 @@ class Sequel::Dataset
   #   DB[:items].insert([:a, :b], DB[:old_items])
   #   # INSERT INTO items (a, b) SELECT * FROM old_items
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#447
+  # source://sequel//lib/sequel/dataset/actions.rb#456
   def insert(*values, &block); end
 
   # Returns an INSERT SQL query string.  See +insert+.
@@ -3836,7 +3871,7 @@ class Sequel::Dataset
   #
   # @raise [Error]
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#466
+  # source://sequel//lib/sequel/dataset/actions.rb#475
   def last(*args, &block); end
 
   # Marks this dataset as a lateral dataset.  If used in another dataset's FROM
@@ -3919,7 +3954,7 @@ class Sequel::Dataset
   #   DB[:table].map([:id, :name]) # SELECT * FROM table
   #   # => [[1, 'A'], [2, 'B'], [3, 'C'], ...]
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#485
+  # source://sequel//lib/sequel/dataset/actions.rb#494
   def map(column = T.unsafe(nil), &block); end
 
   # Returns the maximum value for the given column/expression.
@@ -3930,7 +3965,7 @@ class Sequel::Dataset
   #   DB[:table].max{function(column)} # SELECT max(function(column)) FROM table LIMIT 1
   #   # => 7
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#506
+  # source://sequel//lib/sequel/dataset/actions.rb#515
   def max(arg = T.unsafe(nil), &block); end
 
   # Execute a MERGE statement, which allows for INSERT, UPDATE, and DELETE
@@ -3979,7 +4014,7 @@ class Sequel::Dataset
   # * DELETE clause requires a condition
   # * DELETE clause only affects rows updated by UPDATE clause
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#556
+  # source://sequel//lib/sequel/dataset/actions.rb#565
   def merge; end
 
   # Return a dataset with a WHEN MATCHED THEN DELETE clause added to the
@@ -4047,7 +4082,7 @@ class Sequel::Dataset
   #   DB[:table].min{function(column)} # SELECT min(function(column)) FROM table LIMIT 1
   #   # => 0
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#567
+  # source://sequel//lib/sequel/dataset/actions.rb#576
   def min(arg = T.unsafe(nil), &block); end
 
   # This is a front end for import that allows you to submit an array of
@@ -4063,7 +4098,7 @@ class Sequel::Dataset
   #
   # This respects the same options as #import.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#584
+  # source://sequel//lib/sequel/dataset/actions.rb#593
   def multi_insert(hashes, opts = T.unsafe(nil)); end
 
   # Returns an array of insert statements for inserting multiple records.
@@ -4241,7 +4276,7 @@ class Sequel::Dataset
   #   # SELECT * FROM table WHERE id > 1001 ORDER BY id LIMIT 1000
   #   # ...
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#647
+  # source://sequel//lib/sequel/dataset/actions.rb#656
   def paged_each(opts = T.unsafe(nil)); end
 
   # Append literalization of placeholder literal string to SQL string.
@@ -4517,7 +4552,7 @@ class Sequel::Dataset
   # When using this method, you must be sure that each expression has an alias
   # that Sequel can determine.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#725
+  # source://sequel//lib/sequel/dataset/actions.rb#734
   def select_hash(key_column, value_column, opts = T.unsafe(nil)); end
 
   # Returns a hash with key_column values as keys and an array of value_column values.
@@ -4538,7 +4573,7 @@ class Sequel::Dataset
   # When using this method, you must be sure that each expression has an alias
   # that Sequel can determine.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#746
+  # source://sequel//lib/sequel/dataset/actions.rb#755
   def select_hash_groups(key_column, value_column, opts = T.unsafe(nil)); end
 
   # Selects the column given (either as an argument or as a block), and
@@ -4558,7 +4593,7 @@ class Sequel::Dataset
   # If you provide an array of expressions, you must be sure that each entry
   # in the array has an alias that Sequel can determine.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#766
+  # source://sequel//lib/sequel/dataset/actions.rb#775
   def select_map(column = T.unsafe(nil), &block); end
 
   # Alias for select_append.
@@ -4582,7 +4617,7 @@ class Sequel::Dataset
   # If you provide an array of expressions, you must be sure that each entry
   # in the array has an alias that Sequel can determine.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#785
+  # source://sequel//lib/sequel/dataset/actions.rb#794
   def select_order_map(column = T.unsafe(nil), &block); end
 
   # Returns a copy of the dataset with the given columns added
@@ -4614,7 +4649,7 @@ class Sequel::Dataset
   # If you provide an array of expressions, you must be sure that each entry
   # in the array has an alias that Sequel can determine.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#806
+  # source://sequel//lib/sequel/dataset/actions.rb#815
   def select_set(column = T.unsafe(nil), &block); end
 
   # source://sequel//lib/sequel/dataset/sql.rb#267
@@ -4676,7 +4711,7 @@ class Sequel::Dataset
   #   DB[:test].single_record # SELECT * FROM test LIMIT 1
   #   # => {:column_name=>'value'}
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#823
+  # source://sequel//lib/sequel/dataset/actions.rb#832
   def single_record; end
 
   # Returns the first record in dataset, without limiting the dataset. Returns nil if
@@ -4688,7 +4723,7 @@ class Sequel::Dataset
   #   DB[:test].single_record! # SELECT * FROM test
   #   # => {:column_name=>'value'}
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#835
+  # source://sequel//lib/sequel/dataset/actions.rb#844
   def single_record!; end
 
   # Returns the first value of the first record in the dataset.
@@ -4698,7 +4733,7 @@ class Sequel::Dataset
   #   DB[:test].single_value # SELECT * FROM test LIMIT 1
   #   # => 'value'
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#845
+  # source://sequel//lib/sequel/dataset/actions.rb#854
   def single_value; end
 
   # Returns the first value of the first record in the dataset, without limiting the dataset.
@@ -4710,7 +4745,7 @@ class Sequel::Dataset
   #   DB[:test].single_value! # SELECT * FROM test
   #   # => 'value'
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#860
+  # source://sequel//lib/sequel/dataset/actions.rb#869
   def single_value!; end
 
   # Specify that the check for limits/offsets when updating/deleting be skipped for the dataset.
@@ -4758,7 +4793,7 @@ class Sequel::Dataset
   #   DB[:table].sum{function(column)} # SELECT sum(function(column)) FROM table LIMIT 1
   #   # => 10
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#871
+  # source://sequel//lib/sequel/dataset/actions.rb#880
   def sum(arg = T.unsafe(nil), &block); end
 
   # Whether the dataset supports common table expressions, false by default.
@@ -5016,7 +5051,7 @@ class Sequel::Dataset
 
   # Alias of as_hash for backwards compatibility.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#928
+  # source://sequel//lib/sequel/dataset/actions.rb#937
   def to_hash(*a); end
 
   # Returns a hash with one column used as key and the values being an
@@ -5044,7 +5079,7 @@ class Sequel::Dataset
   #          given, an empty hash is used.  This can be used to use a hash with
   #          a default value or default proc.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#956
+  # source://sequel//lib/sequel/dataset/actions.rb#965
   def to_hash_groups(key_column, value_column = T.unsafe(nil), opts = T.unsafe(nil)); end
 
   # Truncates the dataset.  Returns nil.
@@ -5052,7 +5087,7 @@ class Sequel::Dataset
   #   DB[:table].truncate # TRUNCATE table
   #   # => nil
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#986
+  # source://sequel//lib/sequel/dataset/actions.rb#995
   def truncate; end
 
   # Returns a TRUNCATE SQL query string.  See +truncate+
@@ -5176,7 +5211,7 @@ class Sequel::Dataset
   #  # INNER JOIN c ON (c.d = b.e)
   #  # WHERE ((a.f = b.g) AND (a.id = 10))
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1012
+  # source://sequel//lib/sequel/dataset/actions.rb#1021
   def update(values = T.unsafe(nil), &block); end
 
   # Formats an UPDATE statement using the given values.  See +update+.
@@ -5243,7 +5278,7 @@ class Sequel::Dataset
   #   DB[:table].where_all(id: [1,2,3])
   #   # SELECT * FROM table WHERE (id IN (1, 2, 3))
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1027
+  # source://sequel//lib/sequel/dataset/actions.rb#1036
   def where_all(cond, &block); end
 
   # Iterate over all rows matching the given filter condition,
@@ -5253,7 +5288,7 @@ class Sequel::Dataset
   #   DB[:table].where_each(id: [1,2,3]){|row| p row}
   #   # SELECT * FROM table WHERE (id IN (1, 2, 3))
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1041
+  # source://sequel//lib/sequel/dataset/actions.rb#1050
   def where_each(cond, &block); end
 
   # Filter the datasets using the given filter condition, then return a single value.
@@ -5264,7 +5299,7 @@ class Sequel::Dataset
   #   DB[:table].select(:name).where_single_value(id: 1)
   #   # SELECT name FROM table WHERE (id = 1) LIMIT 1
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1056
+  # source://sequel//lib/sequel/dataset/actions.rb#1065
   def where_single_value(cond); end
 
   # Return a clone of the dataset with an addition named window that can be
@@ -5419,45 +5454,45 @@ class Sequel::Dataset
   # Run the given SQL and return an array of all rows.  If a block is given,
   # each row is yielded to the block after all rows are loaded. See with_sql_each.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1069
+  # source://sequel//lib/sequel/dataset/actions.rb#1078
   def with_sql_all(sql, &block); end
 
   # Execute the given SQL and return the number of rows deleted.  This exists
   # solely as an optimization, replacing with_sql(sql).delete.  It's significantly
   # faster as it does not require cloning the current dataset.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1076
+  # source://sequel//lib/sequel/dataset/actions.rb#1085
   def with_sql_delete(sql); end
 
   # Run the given SQL and yield each returned row to the block.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1082
+  # source://sequel//lib/sequel/dataset/actions.rb#1091
   def with_sql_each(sql); end
 
   # Run the given SQL and return the first row, or nil if no rows were returned.
   # See with_sql_each.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1093
+  # source://sequel//lib/sequel/dataset/actions.rb#1102
   def with_sql_first(sql); end
 
   # Execute the given SQL and (on most databases) return the primary key of the
   # inserted row.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1109
+  # source://sequel//lib/sequel/dataset/actions.rb#1118
   def with_sql_insert(sql); end
 
   # Run the given SQL and return the first value in the first row, or nil if no
   # rows were returned.  For this to make sense, the SQL given should select
   # only a single value.  See with_sql_each.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1101
+  # source://sequel//lib/sequel/dataset/actions.rb#1110
   def with_sql_single_value(sql); end
 
   # Execute the given SQL and return the number of rows deleted.  This exists
   # solely as an optimization, replacing with_sql(sql).delete.  It's significantly
   # faster as it does not require cloning the current dataset.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1079
+  # source://sequel//lib/sequel/dataset/actions.rb#1088
   def with_sql_update(sql); end
 
   protected
@@ -5472,27 +5507,27 @@ class Sequel::Dataset
   # and execute each statement it gives separately. A transaction is only used
   # if there are multiple statements to execute.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1119
+  # source://sequel//lib/sequel/dataset/actions.rb#1128
   def _import(columns, values, opts); end
 
   # Return an array of arrays of values given by the symbols in ret_cols.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1131
+  # source://sequel//lib/sequel/dataset/actions.rb#1140
   def _select_map_multiple(ret_cols); end
 
   # Returns an array of the first value in each row.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1136
+  # source://sequel//lib/sequel/dataset/actions.rb#1145
   def _select_map_single; end
 
   # Return a set of arrays of values given by the symbols in ret_cols.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1142
+  # source://sequel//lib/sequel/dataset/actions.rb#1151
   def _select_set_multiple(ret_cols); end
 
   # Returns a set of the first value in each row.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1147
+  # source://sequel//lib/sequel/dataset/actions.rb#1156
   def _select_set_single; end
 
   # Access the cache for the current dataset.  Should be used with caution,
@@ -5549,7 +5584,7 @@ class Sequel::Dataset
 
   # A dataset for returning single values from the current dataset.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1153
+  # source://sequel//lib/sequel/dataset/actions.rb#1162
   def single_value_ds; end
 
   # Return a cloned copy of the current dataset extended with
@@ -5562,14 +5597,14 @@ class Sequel::Dataset
 
   # Cached placeholder literalizer for methods that return values using aggregate functions.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1169
+  # source://sequel//lib/sequel/dataset/actions.rb#1178
   def _aggregate(function, arg); end
 
   # Internals of all and with_sql_all
   #
   # @yield [a]
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1160
+  # source://sequel//lib/sequel/dataset/actions.rb#1169
   def _all(block); end
 
   # Internals of the check_*_allowed! methods
@@ -5601,14 +5636,14 @@ class Sequel::Dataset
   # for the column when records are returned.  Return nil if no hash key
   # can be determined
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1277
+  # source://sequel//lib/sequel/dataset/actions.rb#1286
   def _hash_key_symbol(s, recursing = T.unsafe(nil)); end
 
   # Use a transaction when yielding to the block if multiple values/statements
   # are provided. When only a single value or statement is provided, then yield
   # without using a transaction.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1182
+  # source://sequel//lib/sequel/dataset/actions.rb#1191
   def _import_transaction(values, trans_opts, &block); end
 
   # source://sequel//lib/sequel/dataset/sql.rb#1290
@@ -5664,17 +5699,17 @@ class Sequel::Dataset
 
   # Internals of +select_hash+ and +select_hash_groups+
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1189
+  # source://sequel//lib/sequel/dataset/actions.rb#1198
   def _select_hash(meth, key_column, value_column, opts = T.unsafe(nil)); end
 
   # Internals of +select_map+ and +select_order_map+
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1195
+  # source://sequel//lib/sequel/dataset/actions.rb#1204
   def _select_map(column, order, &block); end
 
   # A cached dataset for a single record for this dataset.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1209
+  # source://sequel//lib/sequel/dataset/actions.rb#1218
   def _single_record_ds; end
 
   # Formats the truncate statement.  Assumes the table given has already been
@@ -5694,14 +5729,14 @@ class Sequel::Dataset
 
   # Loader used for where_all and where_each.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1214
+  # source://sequel//lib/sequel/dataset/actions.rb#1223
   def _where_loader(where_args, where_block); end
 
   # Cached dataset to use for with_sql_#{all,each,first,single_value}.
   # This is used so that the columns returned by the given SQL do not
   # affect the receiver of the with_sql_* method.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1393
+  # source://sequel//lib/sequel/dataset/actions.rb#1402
   def _with_sql_dataset; end
 
   # Add the given filter condition. Arguments:
@@ -5755,7 +5790,7 @@ class Sequel::Dataset
 
   # Automatically alias the given expression if it does not have an identifiable alias.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1221
+  # source://sequel//lib/sequel/dataset/actions.rb#1230
   def auto_alias_expression(v); end
 
   # source://sequel//lib/sequel/dataset/prepared_statements.rb#454
@@ -5881,7 +5916,7 @@ class Sequel::Dataset
   # The default number of rows that can be inserted in a single INSERT statement via import.
   # The default is for no limit.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1232
+  # source://sequel//lib/sequel/dataset/actions.rb#1241
   def default_import_slice; end
 
   # The default :qualify option to use for join tables if one is not specified.
@@ -5897,7 +5932,7 @@ class Sequel::Dataset
 
   # Set the server to use to :default unless it is already set in the passed opts
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1237
+  # source://sequel//lib/sequel/dataset/actions.rb#1246
   def default_server_opts(opts); end
 
   # The strftime format to use when literalizing time (Sequel::SQLTime) values.
@@ -5968,22 +6003,22 @@ class Sequel::Dataset
   # Execute the given select SQL on the database using execute. Use the
   # :read_only server unless a specific server is set.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1247
+  # source://sequel//lib/sequel/dataset/actions.rb#1256
   def execute(sql, opts = T.unsafe(nil), &block); end
 
   # Execute the given SQL on the database using execute_ddl.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1258
+  # source://sequel//lib/sequel/dataset/actions.rb#1267
   def execute_ddl(sql, opts = T.unsafe(nil), &block); end
 
   # Execute the given SQL on the database using execute_dui.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1264
+  # source://sequel//lib/sequel/dataset/actions.rb#1273
   def execute_dui(sql, opts = T.unsafe(nil), &block); end
 
   # Execute the given SQL on the database using execute_insert.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1269
+  # source://sequel//lib/sequel/dataset/actions.rb#1278
   def execute_insert(sql, opts = T.unsafe(nil), &block); end
 
   # Append literalization of array of expressions to SQL string, separating them
@@ -6025,14 +6060,14 @@ class Sequel::Dataset
   # for the column when records are returned.  Raise Error if the hash key
   # symbol cannot be returned.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1297
+  # source://sequel//lib/sequel/dataset/actions.rb#1306
   def hash_key_symbol(s); end
 
   # If s is an array, return an array with the given hash key symbols.
   # Otherwise, return a hash key symbol for the given expression
   # If a hash key symbol cannot be determined, raise an error.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1308
+  # source://sequel//lib/sequel/dataset/actions.rb#1317
   def hash_key_symbols(s); end
 
   # Return two datasets, the first a clone of the receiver with the WITH
@@ -6064,7 +6099,7 @@ class Sequel::Dataset
   # receiver's current order. This yields the row and the array of order expressions
   # to the block, which should return an array of values to use.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1315
+  # source://sequel//lib/sequel/dataset/actions.rb#1324
   def ignore_values_preceding(row); end
 
   # Set the db, opts, and cache for the copy of the dataset.
@@ -6276,7 +6311,7 @@ class Sequel::Dataset
 
   # Downcase identifiers by default when outputing them from the database.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1338
+  # source://sequel//lib/sequel/dataset/actions.rb#1347
   def output_identifier(v); end
 
   # This is run inside .all, after all of the records have been loaded
@@ -6284,7 +6319,7 @@ class Sequel::Dataset
   # a single argument, an array of all returned records.  Does nothing by
   # default, added to make the model eager loading code simpler.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1347
+  # source://sequel//lib/sequel/dataset/actions.rb#1356
   def post_load(all_records); end
 
   # The argument placeholder.  Most databases used unnumbered
@@ -6333,7 +6368,7 @@ class Sequel::Dataset
   # Yields each row as a plain hash to the block if one is given, or returns
   # an array of plain hashes for all rows if a block is not given
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1353
+  # source://sequel//lib/sequel/dataset/actions.rb#1362
   def returning_fetch_rows(sql, &block); end
 
   # source://sequel//lib/sequel/dataset/sql.rb#1539
@@ -6480,7 +6515,7 @@ class Sequel::Dataset
   # implicit aliases in symbols, as well as SQL::AliasedExpression
   # objects.  Other objects are returned as is.
   #
-  # source://sequel//lib/sequel/dataset/actions.rb#1367
+  # source://sequel//lib/sequel/dataset/actions.rb#1376
   def unaliased_identifier(c); end
 
   # source://sequel//lib/sequel/dataset/sql.rb#1649
@@ -7469,6 +7504,112 @@ module Sequel::Inflections
   end
 end
 
+# The default migrator, recommended in most cases.  Uses a simple incrementing
+# version number starting with 1, where missing or duplicate migration file
+# versions are not allowed.  Part of the +migration+ extension.
+#
+# source://sequel//lib/sequel/extensions/migration.rb#540
+class Sequel::IntegerMigrator < ::Sequel::Migrator
+  # Set up all state for the migrator instance
+  #
+  # @raise [Error]
+  # @return [IntegerMigrator] a new instance of IntegerMigrator
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#553
+  def initialize(db, directory, opts = T.unsafe(nil)); end
+
+  # The current version for this migrator
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#544
+  def current; end
+
+  # The direction of the migrator, either :up or :down
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#547
+  def direction; end
+
+  # The integer migrator is current if the current version is the same as the target version.
+  #
+  # @return [Boolean]
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#584
+  def is_current?; end
+
+  # The migrations used by this migrator
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#550
+  def migrations; end
+
+  # Apply all migrations on the database
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#589
+  def run; end
+
+  private
+
+  # Gets the current migration version stored in the database. If no version
+  # number is stored, 0 is returned.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#607
+  def current_migration_version; end
+
+  # The default column storing schema version.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#612
+  def default_schema_column; end
+
+  # The default table storing schema version.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#617
+  def default_schema_table; end
+
+  # Returns any found migration files in the supplied directory.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#622
+  def get_migration_files; end
+
+  # Returns a list of migration classes filtered for the migration range and
+  # ordered according to the migration direction.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#639
+  def get_migrations; end
+
+  # Returns the latest version available in the specified directory.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#644
+  def latest_migration_version; end
+
+  # Returns the dataset for the schema_info table. If no such table
+  # exists, it is automatically created.
+  #
+  # @raise [Error]
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#651
+  def schema_dataset; end
+
+  # Sets the current migration version stored in the database.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#664
+  def set_migration_version(version); end
+
+  # Whether or not this is an up migration
+  #
+  # @return [Boolean]
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#669
+  def up?; end
+
+  # An array of numbers corresponding to the migrations,
+  # so that each number in the array is the migration version
+  # that will be in affect after the migration is run.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#676
+  def version_numbers; end
+end
+
+# source://sequel//lib/sequel/extensions/migration.rb#541
+Sequel::IntegerMigrator::Error = Sequel::Migrator::Error
+
 class Sequel::InvalidOperation < ::Sequel::Error; end
 class Sequel::InvalidValue < ::Sequel::Error; end
 
@@ -7537,6 +7678,447 @@ class Sequel::MassAssignmentRestriction < ::Sequel::Error
     def create(msg, model, column); end
   end
 end
+
+# Sequel's older migration class, available for backward compatibility.
+# Uses subclasses with up and down instance methods for each migration:
+#
+#   Class.new(Sequel::Migration) do
+#     def up
+#       create_table(:artists) do
+#         primary_key :id
+#         String :name
+#       end
+#     end
+#
+#     def down
+#       drop_table(:artists)
+#     end
+#   end
+#
+# Part of the +migration+ extension.
+#
+# source://sequel//lib/sequel/extensions/migration.rb#34
+class Sequel::Migration
+  # Set the database associated with this migration.
+  #
+  # @return [Migration] a new instance of Migration
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#36
+  def initialize(db); end
+
+  # The default down action does nothing
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#63
+  def down; end
+
+  # Intercepts method calls intended for the database and sends them along.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#67
+  def method_missing(method_sym, *args, **_arg2, &block); end
+
+  # The default up action does nothing
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#81
+  def up; end
+
+  private
+
+  # This object responds to all methods the database responds to.
+  #
+  # @return [Boolean]
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#76
+  def respond_to_missing?(meth, include_private); end
+
+  class << self
+    # Applies the migration to the supplied database in the specified
+    # direction.
+    #
+    # @raise [ArgumentError]
+    #
+    # source://sequel//lib/sequel/extensions/migration.rb#42
+    def apply(db, direction); end
+
+    # Returns the list of Migration descendants.
+    #
+    # source://sequel//lib/sequel/extensions/migration.rb#48
+    def descendants; end
+
+    # Adds the new migration class to the list of Migration descendants.
+    #
+    # source://sequel//lib/sequel/extensions/migration.rb#53
+    def inherited(base); end
+
+    # Don't allow transaction overriding in old migrations.
+    #
+    # source://sequel//lib/sequel/extensions/migration.rb#58
+    def use_transactions; end
+  end
+end
+
+# Handles reversing an alter_table block in a reversible migration.
+#
+# source://sequel//lib/sequel/extensions/migration.rb#244
+class Sequel::MigrationAlterTableReverser < ::Sequel::BasicObject
+  # @return [MigrationAlterTableReverser] a new instance of MigrationAlterTableReverser
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#245
+  def initialize; end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#249
+  def reverse(&block); end
+
+  private
+
+  # source://sequel//lib/sequel/extensions/migration.rb#258
+  def add_column(*args); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#262
+  def add_constraint(*args); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#268
+  def add_foreign_key(key, table, *args); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#280
+  def add_full_text_index(*args); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#277
+  def add_index(*args); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#272
+  def add_primary_key(*args); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#281
+  def add_spatial_index(*args); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#283
+  def rename_column(name, new_name); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#287
+  def set_column_allow_null(name, allow_null = T.unsafe(nil)); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#291
+  def set_column_not_null(name); end
+end
+
+# Internal class used by the Sequel.migration DSL, part of the +migration+ extension.
+#
+# source://sequel//lib/sequel/extensions/migration.rb#116
+class Sequel::MigrationDSL < ::Sequel::BasicObject
+  # Create a new migration class, and instance_exec the block.
+  #
+  # @return [MigrationDSL] a new instance of MigrationDSL
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#125
+  def initialize(&block); end
+
+  # Creates a reversible migration.  This is the same as creating
+  # the same block with +up+, but it also calls the block and attempts
+  # to create a +down+ block that will reverse the changes made by
+  # the block.
+  #
+  # There are no guarantees that this will work perfectly
+  # in all cases, but it works for some simple cases.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#158
+  def change(&block); end
+
+  # Defines the migration's down action.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#132
+  def down(&block); end
+
+  # The underlying SimpleMigration instance
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#118
+  def migration; end
+
+  # Disable the use of transactions for the related migration
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#137
+  def no_transaction; end
+
+  # Creates a revert migration.  This is the same as creating
+  # the same block with +down+, but it also calls the block and attempts
+  # to create a +up+ block that will reverse the changes made by
+  # the block.  This is designed to revert the changes in the
+  # provided block.
+  #
+  # There are no guarantees that this will work perfectly
+  # in all cases, but it works for some simple cases.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#171
+  def revert(&block); end
+
+  # Enable the use of transactions for the related migration
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#142
+  def transaction; end
+
+  # Defines the migration's up action.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#147
+  def up(&block); end
+
+  class << self
+    # source://sequel//lib/sequel/extensions/migration.rb#120
+    def create(&block); end
+  end
+end
+
+# :nocov:
+#
+# source://sequel//lib/sequel/extensions/migration.rb#180
+class Sequel::MigrationReverser < ::Sequel::BasicObject
+  # @return [MigrationReverser] a new instance of MigrationReverser
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#181
+  def initialize; end
+
+  # Reverse the actions for the given block.  Takes the block given
+  # and returns a new block that reverses the actions taken by
+  # the given block.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#188
+  def reverse(&block); end
+
+  private
+
+  # source://sequel//lib/sequel/extensions/migration.rb#210
+  def add_column(*args); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#214
+  def add_index(*args); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#218
+  def alter_table(table, &block); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#222
+  def create_join_table(*args); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#226
+  def create_table(name, opts = T.unsafe(nil), &_); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#230
+  def create_view(name, _, opts = T.unsafe(nil)); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#234
+  def rename_column(table, name, new_name); end
+
+  # source://sequel//lib/sequel/extensions/migration.rb#238
+  def rename_table(table, new_name); end
+end
+
+# The +Migrator+ class performs migrations based on migration files in a
+# specified directory. The migration files should be named using the
+# following pattern:
+#
+#   <version>_<title>.rb
+#
+# For example, the following files are considered migration files:
+#
+#   001_create_sessions.rb
+#   002_add_data_column.rb
+#
+# You can also use timestamps as version numbers:
+#
+#   1273253850_create_sessions.rb
+#   1273257248_add_data_column.rb
+#
+# If any migration filenames use timestamps as version numbers, Sequel
+# uses the +TimestampMigrator+ to migrate, otherwise it uses the +IntegerMigrator+.
+# The +TimestampMigrator+ can handle migrations that are run out of order
+# as well as migrations with the same timestamp,
+# while the +IntegerMigrator+ is more strict and raises exceptions for missing
+# or duplicate migration files.
+#
+# The migration files should contain either one +Migration+
+# subclass or one <tt>Sequel.migration</tt> call.
+#
+# Migrations are generally run via the sequel command line tool,
+# using the -m and -M switches.  The -m switch specifies the migration
+# directory, and the -M switch specifies the version to which to migrate.
+#
+# You can apply migrations using the Migrator API, as well (this is necessary
+# if you want to specify the version from which to migrate in addition to the version
+# to which to migrate).
+# To apply a migrator, the +apply+ method must be invoked with the database
+# instance, the directory of migration files and the target version. If
+# no current version is supplied, it is read from the database. The migrator
+# automatically creates a table (schema_info for integer migrations and
+# schema_migrations for timestamped migrations). in the database to keep track
+# of the current migration version. If no migration version is stored in the
+# database, the version is considered to be 0. If no target version is
+# specified, or the target version specified is greater than the latest
+# version available, the database is migrated to the latest version available in the
+# migration directory.
+#
+# For example, to migrate the database to the latest version:
+#
+#   Sequel::Migrator.run(DB, '.')
+#
+# For example, to migrate the database all the way down:
+#
+#   Sequel::Migrator.run(DB, '.', target: 0)
+#
+# For example, to migrate the database to version 4:
+#
+#   Sequel::Migrator.run(DB, '.', target: 4)
+#
+# To migrate the database from version 1 to version 5:
+#
+#   Sequel::Migrator.run(DB, '.', target: 5, current: 1)
+#
+# Part of the +migration+ extension.
+#
+# source://sequel//lib/sequel/extensions/migration.rb#377
+class Sequel::Migrator
+  # Setup the state for the migrator
+  #
+  # @raise [Error]
+  # @return [Migrator] a new instance of Migrator
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#485
+  def initialize(db, directory, opts = T.unsafe(nil)); end
+
+  # The column to use to hold the migration version number for integer migrations or
+  # filename for timestamp migrations (defaults to :version for integer migrations and
+  # :filename for timestamp migrations)
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#462
+  def column; end
+
+  # The database related to this migrator
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#465
+  def db; end
+
+  # The directory for this migrator's files
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#468
+  def directory; end
+
+  # The dataset for this migrator, representing the +schema_info+ table for integer
+  # migrations and the +schema_migrations+ table for timestamp migrations
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#472
+  def ds; end
+
+  # All migration files in this migrator's directory
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#475
+  def files; end
+
+  # The table to use to hold the applied migration data (defaults to :schema_info for
+  # integer migrations and :schema_migrations for timestamp migrations)
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#479
+  def table; end
+
+  # The target version for this migrator
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#482
+  def target; end
+
+  private
+
+  # If transactions should be used for the migration, yield to the block
+  # inside a transaction.  Otherwise, just yield to the block.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#502
+  def checked_transaction(migration, &block); end
+
+  # Load the migration file, raising an exception if the file does not define
+  # a single migration.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#518
+  def load_migration_file(file); end
+
+  # Return the integer migration version based on the filename.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#532
+  def migration_version_from_file(filename); end
+
+  class << self
+    # Wrapper for +run+, maintaining backwards API compatibility
+    #
+    # source://sequel//lib/sequel/extensions/migration.rb#394
+    def apply(db, directory, target = T.unsafe(nil), current = T.unsafe(nil)); end
+
+    # Raise a NotCurrentError unless the migrator is current, takes the same
+    # arguments as #run.
+    #
+    # @raise [NotCurrentError]
+    #
+    # source://sequel//lib/sequel/extensions/migration.rb#400
+    def check_current(*args); end
+
+    # Return whether the migrator is current (i.e. it does not need to make
+    # any changes).  Takes the same arguments as #run.
+    #
+    # @return [Boolean]
+    #
+    # source://sequel//lib/sequel/extensions/migration.rb#406
+    def is_current?(db, directory, opts = T.unsafe(nil)); end
+
+    # Choose the Migrator subclass to use.  Uses the TimestampMigrator
+    # if the version number is greater than 20000101, otherwise uses the IntegerMigrator.
+    #
+    # source://sequel//lib/sequel/extensions/migration.rb#446
+    def migrator_class(directory); end
+
+    # Migrates the supplied database using the migration files in the specified directory. Options:
+    # :allow_missing_migration_files :: Don't raise an error if there are missing migration files.
+    #                                   It is very risky to use this option, since it can result in
+    #                                   the database schema version number not matching the expected
+    #                                   database schema.
+    # :column :: The column in the :table argument storing the migration version (default: :version).
+    # :current :: The current version of the database.  If not given, it is retrieved from the database
+    #             using the :table and :column options.
+    # :relative :: Run the given number of migrations, with a positive number being migrations to migrate
+    #              up, and a negative number being migrations to migrate down (IntegerMigrator only).
+    # :table :: The table containing the schema version (default: :schema_info for integer migrations and
+    #           :schema_migrations for timestamped migrations).
+    # :target :: The target version to which to migrate.  If not given, migrates to the maximum version.
+    # :use_advisory_lock :: Use advisory locks in migrations (only use this if Sequel supports advisory
+    #                       locks for the database).
+    #
+    # Examples:
+    #   Sequel::Migrator.run(DB, "migrations")
+    #   Sequel::Migrator.run(DB, "migrations", target: 15, current: 10)
+    #   Sequel::Migrator.run(DB, "app1/migrations", column: :app2_version)
+    #   Sequel::Migrator.run(DB, "app2/migrations", column: :app2_version, table: :schema_info2)
+    #
+    # source://sequel//lib/sequel/extensions/migration.rb#436
+    def run(db, directory, opts = T.unsafe(nil)); end
+  end
+end
+
+# Exception class raised when there is an error with the migrator's
+# file structure, database, or arguments.
+#
+# source://sequel//lib/sequel/extensions/migration.rb#385
+class Sequel::Migrator::Error < ::Sequel::Error; end
+
+# Lock ID to use for advisory locks when running migrations
+# "sequel-migration".codepoints.reduce(:*) % (2**63)
+#
+# source://sequel//lib/sequel/extensions/migration.rb#412
+Sequel::Migrator::MIGRATION_ADVISORY_LOCK_ID = T.let(T.unsafe(nil), Integer)
+
+# source://sequel//lib/sequel/extensions/migration.rb#378
+Sequel::Migrator::MIGRATION_FILE_PATTERN = T.let(T.unsafe(nil), Regexp)
+
+# Mutex used around migration file loading
+#
+# source://sequel//lib/sequel/extensions/migration.rb#381
+Sequel::Migrator::MUTEX = T.let(T.unsafe(nil), Thread::Mutex)
+
+# Exception class raised when Migrator.check_current signals that it is
+# not current.
+#
+# source://sequel//lib/sequel/extensions/migration.rb#390
+class Sequel::Migrator::NotCurrentError < ::Sequel::Migrator::Error; end
 
 # <tt>Sequel::Model</tt> is an object relational mapper built on top of Sequel core.  Each
 # model class is backed by a dataset instance, and many dataset methods can be
@@ -15865,11 +16447,174 @@ end
 
 class Sequel::SerializationFailure < ::Sequel::DatabaseError; end
 
+# Migration class used by the Sequel.migration DSL,
+# using instances for each migration, unlike the
+# +Migration+ class, which uses subclasses for each
+# migration. Part of the +migration+ extension.
+#
+# source://sequel//lib/sequel/extensions/migration.rb#89
+class Sequel::SimpleMigration
+  # Don't set transaction use by default.
+  #
+  # @return [SimpleMigration] a new instance of SimpleMigration
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#101
+  def initialize; end
+
+  # Apply the appropriate block on the +Database+
+  # instance using instance_exec.
+  #
+  # @raise [ArgumentError]
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#107
+  def apply(db, direction); end
+
+  # Proc used for the down action
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#91
+  def down; end
+
+  # Proc used for the down action
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#91
+  def down=(_arg0); end
+
+  # Proc used for the up action
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#94
+  def up; end
+
+  # Proc used for the up action
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#94
+  def up=(_arg0); end
+
+  # Whether to use transactions for this migration, default depends on the
+  # database.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#98
+  def use_transactions; end
+
+  # Whether to use transactions for this migration, default depends on the
+  # database.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#98
+  def use_transactions=(_arg0); end
+end
+
 # The tiny version of Sequel.  Usually 0, only bumped for bugfix
 # releases that fix regressions from previous versions.
 #
 # source://sequel//lib/sequel/version.rb#13
 Sequel::TINY = T.let(T.unsafe(nil), Integer)
+
+# The migrator used if any migration file version is greater than 20000101.
+# Stores filenames of migration files, and can figure out which migrations
+# have not been applied and apply them, even if earlier migrations are added
+# after later migrations.  If you plan to do that, the responsibility is on
+# you to make sure the migrations don't conflict. Part of the +migration+ extension.
+#
+# source://sequel//lib/sequel/extensions/migration.rb#694
+class Sequel::TimestampMigrator < ::Sequel::Migrator
+  # Set up all state for the migrator instance
+  #
+  # @return [TimestampMigrator] a new instance of TimestampMigrator
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#704
+  def initialize(db, directory, opts = T.unsafe(nil)); end
+
+  # Array of strings of applied migration filenames
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#698
+  def applied_migrations; end
+
+  # The timestamp migrator is current if there are no migrations to apply
+  # in either direction.
+  #
+  # @return [Boolean]
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#720
+  def is_current?; end
+
+  # Get tuples of migrations, filenames, and actions for each migration
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#701
+  def migration_tuples; end
+
+  # Apply all migration tuples on the database
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#725
+  def run; end
+
+  # Apply single migration tuple at the given path with the given direction
+  # on the database.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#734
+  def run_single(path, direction); end
+
+  private
+
+  # Apply a single migration with the given filename in the given direction.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#748
+  def apply_migration(migration, file_name, direction); end
+
+  # Convert the schema_info table to the new schema_migrations table format,
+  # using the version of the schema_info table and the current migration files.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#762
+  def convert_from_schema_info; end
+
+  # The default column storing migration filenames.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#774
+  def default_schema_column; end
+
+  # The default table storing migration filenames.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#779
+  def default_schema_table; end
+
+  # Returns filenames of all applied migrations
+  #
+  # @raise [Error]
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#784
+  def get_applied_migrations; end
+
+  # Returns any migration files found in the migrator's directory.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#792
+  def get_migration_files; end
+
+  # Returns tuples of migration, filename, and direction
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#818
+  def get_migration_tuples; end
+
+  # Returns the dataset for the schema_migrations table. If no such table
+  # exists, it is automatically created.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#841
+  def schema_dataset; end
+
+  # Return an integer and name (without extension) for the given path.
+  #
+  # source://sequel//lib/sequel/extensions/migration.rb#811
+  def split_migration_filename(path); end
+
+  class << self
+    # Apply the migration in the given file path.  See Migrator.run for the
+    # available options.  Additionally, this method supports the :direction
+    # option for whether to run the migration up (default) or down.
+    #
+    # source://sequel//lib/sequel/extensions/migration.rb#714
+    def run_single(db, path, opts = T.unsafe(nil)); end
+  end
+end
+
+# source://sequel//lib/sequel/extensions/migration.rb#695
+Sequel::TimestampMigrator::Error = Sequel::Migrator::Error
 
 # Backwards compatible alias
 #
