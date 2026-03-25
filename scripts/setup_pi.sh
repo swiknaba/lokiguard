@@ -63,6 +63,16 @@ sudo systemctl stop dnsmasq 2>/dev/null || true
 sudo systemctl disable dnsmasq 2>/dev/null || true
 log "Host dnsmasq disabled"
 
+# 5b. Disable sshd DNS lookups (prevents SSH/SCP stalling when Pi has no internet)
+log "Disabling sshd DNS lookups..."
+if grep -q 'UseDNS' /etc/ssh/sshd_config; then
+    sudo sed -i 's/.*UseDNS.*/UseDNS no/' /etc/ssh/sshd_config
+else
+    echo 'UseDNS no' | sudo tee -a /etc/ssh/sshd_config
+fi
+sudo systemctl restart sshd
+log "sshd configured with UseDNS no"
+
 # 6. Clone LokiGuard repo (or use existing)
 LOKIGUARD_DIR="$HOME/lokiguard"
 if [ -d "$LOKIGUARD_DIR" ]; then
