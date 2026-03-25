@@ -69,7 +69,8 @@ namespace :db do
       puts "Migrated #{db_name} to version #{current_version}!"
     end
 
-    Rake::Task["db:annotate"].invoke
+    # Annotate model files with schema info (development only — source files are read-only in production)
+    Rake::Task["db:annotate"].invoke unless ENV["RACK_ENV"] == "production"
   end
 
   desc "Rollback the last migration"
@@ -149,8 +150,8 @@ namespace :db do
     db = MobileRouterApi.raw_db_connection
     model_file_name = args[:model_file_name]&.to_s
 
-    app_root_dir = TestApp.root
-    app_dir = File.join(TestApp.root, "app")
+    app_root_dir = MobileRouterApi.root
+    app_dir = File.join(MobileRouterApi.root, "app")
 
     Dir.glob("app/**/*.rb").each do |model_file|
       next if !model_file_name.nil? && model_file == model_file_name

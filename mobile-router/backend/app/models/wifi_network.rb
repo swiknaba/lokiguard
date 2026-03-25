@@ -1,6 +1,18 @@
 # typed: strict
 # frozen_string_literal: true
 
+# == Schema Info
+#
+# Table name: wifi_networks
+#
+#  id                  :text                not null, primary key
+#  ssid                :text                not null
+#  password            :text                null
+#  regulatory_domain   :text                not null
+#  created_at          :timestamp with time zone, not null
+#  updated_at          :timestamp with time zone, not null
+#
+
 class WifiNetwork < T::Struct
   extend T::Sig
   include Kirei::Model
