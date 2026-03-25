@@ -1,35 +1,38 @@
 # typed: strict
 # frozen_string_literal: true
 
-# Regenerates the network-config file from DB and triggers wpa_supplicant
-# to pick up the new configuration without a full device reboot.
+# Regenerates the network-config file from DB and triggers the host
+# to pick up the new WiFi credentials without a full device reboot.
 #
-# NOTE: We use `wpa_cli reconfigure` to apply WiFi changes without rebooting.
-# If this proves unreliable on certain Pi setups, consider switching to a full
-# `wpa_supplicant` restart or a device reboot instead.
+# The container is privileged with host networking, which allows us to
+# signal host processes. We use `nsenter` to run commands in the host's
+# PID namespace when needed.
 class WifiApply
   extend T::Sig
 
   sig { returns(Kirei::Services::Result[T::Hash[String, T.untyped]]) }
   def self.call
-    # Step 1: Regenerate the config file from DB
+    # Step 1: Regenerate the netplan config file from DB (persists across reboots)
     write_result = NetworkConfigWriter.call
     return write_result unless write_result.success?
 
-    # Step 2: Trigger wpa_supplicant to reload config
-    # NOTE: `wpa_cli reconfigure` avoids a full reboot. If this does not
-    # reliably connect to new networks, replace with a reboot approach.
+    # Step 2: Trigger WiFi reconfiguration on the host
+    # The container runs with --privileged and network_mode: host.
+    # We use nsenter to execute nmcli in the host's PID/mount namespace,
+    # which lets us control NetworkManager even from inside the container.
+    log_file = "/var/log/lokiguard/wifi-apply.log"
     pid = Process.spawn(
-      "wpa_cli", "-i", "wlan0", "reconfigure",
-      out: "/var/log/lokiguard/wifi-apply.log",
-      err: "/var/log/lokiguard/wifi-apply.log"
+      "nsenter", "-t", "1", "-m", "-u", "-i", "-n", "-p", "--",
+      "nmcli", "connection", "reload",
+      out: log_file,
+      err: log_file
     )
     Process.detach(pid)
 
-    MobileRouterApi.config.logger.info("WiFi apply triggered (wpa_cli reconfigure, pid: #{pid})")
+    MobileRouterApi.config.logger.info("WiFi apply triggered via nsenter + nmcli reload")
 
     Kirei::Services::Result[T::Hash[String, T.untyped]].new(
-      result: { "status" => "applying", "message" => "Network config updated and WiFi reconfiguring" }
+      result: { "status" => "applying", "message" => "Network config updated, WiFi reconfiguring" }
     )
   rescue StandardError => e
     MobileRouterApi.config.logger.error("WiFi apply error: #{e.message}")

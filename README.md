@@ -75,12 +75,13 @@ The Pi connects to the upstream (hotel/public) WiFi via `wlan0`. To switch netwo
        wlan0:
          dhcp4: true
          regulatory-domain: "DE"
+         optional: true
          access-points:
            "Your-Home-WiFi":
              password: "home-password"
            "Hotel-WiFi-Name":
              password: "hotel-password"
-         optional: true
+           "Wifi SSID without PW": {}
    ```
 5. **Reboot the Pi** to apply:
    ```bash
