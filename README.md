@@ -89,6 +89,40 @@ The Pi connects to the upstream (hotel/public) WiFi via `wlan0`. To switch netwo
    ```
 6. Reconnect to `lokiguard` WiFi and select a VPN mode on the dashboard
 
+#### Adding WiFi via NetworkManager (Recommended)
+
+The Pi uses **NetworkManager** to manage WiFi connections. You can add networks directly via `nmcli` — this is often easier than editing the config file, and it handles non-ASCII SSIDs (e.g. Korean, Japanese) correctly.
+
+**Connect by SSID:**
+```bash
+# With password
+sudo nmcli device wifi connect "Hotel-WiFi" password "thepassword" ifname wlan0
+
+# Open network (no password)
+sudo nmcli device wifi connect "Hotel-Lobby" ifname wlan0
+```
+
+**Connect by BSSID** (useful when the SSID has special characters or you can't type it):
+```bash
+# First, scan for available networks
+sudo nmcli device wifi list ifname wlan0
+
+# Connect using the BSSID (MAC address) from the scan results
+sudo nmcli device wifi connect 70:5D:CC:A7:9B:E0 ifname wlan0
+```
+
+**List saved networks:**
+```bash
+nmcli connection show
+```
+
+**Remove a saved network:**
+```bash
+sudo nmcli connection delete "Hotel-WiFi"
+```
+
+> **Note:** All connections added via `nmcli` are **permanent** — they are stored in `/etc/NetworkManager/system-connections/` and persist across reboots. The Pi will automatically connect to known networks on startup.
+
 ## Quick Start
 
 ### Exit Node (VPS or Home Server)

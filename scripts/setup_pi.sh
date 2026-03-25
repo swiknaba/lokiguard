@@ -73,6 +73,17 @@ fi
 sudo systemctl restart sshd
 log "sshd configured with UseDNS no"
 
+# 5c. Tell NetworkManager to leave wlan1 alone (hostapd manages it)
+# Without this, NM and hostapd fight over the interface and hostapd fails.
+log "Marking wlan1 as unmanaged by NetworkManager..."
+sudo mkdir -p /etc/NetworkManager/conf.d
+cat <<'EOF' | sudo tee /etc/NetworkManager/conf.d/lokiguard-unmanaged.conf > /dev/null
+[keyfile]
+unmanaged-devices=interface-name:wlan1
+EOF
+sudo systemctl reload NetworkManager 2>/dev/null || sudo systemctl restart NetworkManager
+log "wlan1 marked as unmanaged"
+
 # 6. Clone LokiGuard repo (or use existing)
 LOKIGUARD_DIR="$HOME/lokiguard"
 if [ -d "$LOKIGUARD_DIR" ]; then
