@@ -91,6 +91,15 @@ if [ -f "$LOKIGUARD_DIR/mobile-router/docker-compose.yml" ]; then
     
     # Build the container
     docker compose build
+
+    # Install systemd service for boot-time startup
+    if [ -f "$LOKIGUARD_DIR/mobile-router/lokiguard.service" ]; then
+        log "Installing lokiguard systemd service..."
+        sudo cp "$LOKIGUARD_DIR/mobile-router/lokiguard.service" /etc/systemd/system/lokiguard.service
+        sudo systemctl daemon-reload
+        sudo systemctl enable lokiguard.service
+        log "Systemd service enabled — containers will start on boot"
+    fi
     
     log "To start the mobile-router, run:"
     log "  cd ~/lokiguard/mobile-router && docker compose up -d"

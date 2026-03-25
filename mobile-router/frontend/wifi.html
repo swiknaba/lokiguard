@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LokiGuard — WiFi Networks</title>
+    <meta name="description" content="LokiGuard WiFi credential management">
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <div class="container">
+        <nav class="nav-bar">
+            <a href="/index.html" class="nav-link">🛡️ Dashboard</a>
+            <a href="/wifi.html" class="nav-link active">📶 WiFi</a>
+            <a href="/desktop" class="nav-link" id="nav-desktop">🖥️ Desktop</a>
+        </nav>
+
+        <header>
+            <h1>📶 WiFi Networks</h1>
+            <p class="subtitle">Manage upstream WiFi credentials</p>
+        </header>
+
+        <main>
+            <!-- Add Network Form -->
+            <section class="card" id="add-network-section">
+                <h2>Add Network</h2>
+                <form id="add-wifi-form" onsubmit="return addNetwork(event)">
+                    <div class="form-group">
+                        <label class="form-label" for="wifi-ssid">SSID (Network Name)</label>
+                        <input type="text" id="wifi-ssid" class="form-input" placeholder="Hotel-WiFi" required
+                            autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="wifi-password">Password</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="wifi-password" class="form-input"
+                                placeholder="Leave empty for open networks">
+                            <button type="button" class="btn-toggle-pw" onclick="togglePassword()"
+                                aria-label="Toggle password visibility">👁️</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="wifi-regdomain">Regulatory Domain</label>
+                        <input type="text" id="wifi-regdomain" class="form-input" placeholder="DE" value="DE"
+                            maxlength="2" style="width: 80px; text-transform: uppercase;">
+                        <span class="form-hint">2-letter country code (DE, US, JP, etc.)</span>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="btn-add-wifi">
+                        ➕ Add Network
+                    </button>
+                </form>
+            </section>
+
+            <!-- Saved Networks List -->
+            <section class="card" id="networks-section">
+                <h2>Saved Networks</h2>
+                <div id="networks-list" class="networks-list">
+                    <div class="empty-state">Loading...</div>
+                </div>
+            </section>
+
+            <!-- Apply Button -->
+            <section class="card">
+                <h2>Apply Changes</h2>
+                <p class="apply-hint">After adding or removing networks, apply changes to update the Pi's WiFi
+                    configuration and reconnect.</p>
+                <button class="btn btn-primary" id="btn-apply" onclick="applyConfig()">
+                    🔄 Apply & Reconnect
+                </button>
+            </section>
+        </main>
+
+        <footer>
+            <p>LokiGuard <span id="version">--</span></p>
+        </footer>
+    </div>
+
+    <script src="/wifi.js"></script>
+</body>
+
+</html>

@@ -16,6 +16,7 @@ class Status
     vpn_mode = read_current_mode
     connected = vpn_connected?
     portal_required = captive_portal_detected?
+    wifi = WifiNetwork.current
 
     Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(result: {
         vpn_mode: vpn_mode,
@@ -30,6 +31,7 @@ class Status
         uptime_seconds: read_uptime,
         system_info: read_system_info,
         wifi_ap: check_wifi_ap_status,
+        current_wifi: wifi&.serialize,
       })
   end
 

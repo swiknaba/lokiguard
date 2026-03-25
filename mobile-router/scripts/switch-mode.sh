@@ -115,8 +115,8 @@ case $MODE in
              
              echo "Allowing VPN traffic to ${ENDPOINT}:${PORT}..."
              # Permanent rule for VPN tunnel traffic
-             iptables -A OUTPUT -o wlan0 -p udp -d "$ENDPOINT" --dport "$PORT" -j ACCEPT
-             iptables -A OUTPUT -o wlan0 -p icmp -d "$ENDPOINT" -j ACCEPT
+             iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p udp -d "$ENDPOINT" --dport "$PORT" -j ACCEPT
+             iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p icmp -d "$ENDPOINT" -j ACCEPT
              
              # Allow all traffic OUT through the VPN tunnel itself
              iptables -A OUTPUT -o wg0 -j ACCEPT
@@ -124,8 +124,8 @@ case $MODE in
              # Routing Rules
              echo "Applying Routing Rules for wg0..."
              # Forward traffic from wlan1 to wg0
-             iptables -A FORWARD -i wlan1 -o wg0 -j ACCEPT
-             iptables -A FORWARD -i wg0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACCEPT
+             iptables -A FORWARD -i "$AP_INTERFACE" -o wg0 -j ACCEPT
+             iptables -A FORWARD -i wg0 -o "$AP_INTERFACE" -m state --state ESTABLISHED,RELATED -j ACCEPT
              
              # NAT
              iptables -t nat -A POSTROUTING -o wg0 -j MASQUERADE
@@ -180,41 +180,41 @@ case $MODE in
              # Handle both IPv4 and IPv6 addresses
              if echo "$EXIT_NODE_ADDR" | grep -q ':'; then
                  # IPv6 address — use ip6tables
-                 ip6tables -A OUTPUT -o wlan0 -d "$EXIT_NODE_ADDR" -j ACCEPT 2>/dev/null || \
+                 ip6tables -A OUTPUT -o "$UPLINK_INTERFACE" -d "$EXIT_NODE_ADDR" -j ACCEPT 2>/dev/null || \
                      echo "Warning: ip6tables rule failed for $EXIT_NODE_ADDR"
                  # Also allow IPv4 Cloudflare IPs (V2Ray may connect via IPv4 too)
-                 iptables -A OUTPUT -o wlan0 -p tcp --dport 443 -j ACCEPT
+                 iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 443 -j ACCEPT
              else
                  # IPv4 address
-                 iptables -A OUTPUT -o wlan0 -d "$EXIT_NODE_ADDR" -j ACCEPT
+                 iptables -A OUTPUT -o "$UPLINK_INTERFACE" -d "$EXIT_NODE_ADDR" -j ACCEPT
              fi
         else
              echo "Warning: Could not detect Exit Node IP for exclusion."
              # Allow all port 443 as fallback
-             iptables -A OUTPUT -o wlan0 -p tcp --dport 443 -j ACCEPT
+             iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 443 -j ACCEPT
         fi
 
         # Allow DNS from the Pi itself (needed for public IP status check)
-        iptables -A OUTPUT -o wlan0 -p udp --dport 53 -j ACCEPT
+        iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 53 -j ACCEPT
         
         # Allow ICMP ping to the physical API Node IP for diagnostics
         REAL_IP=$(cat "$RESOLVED_IP_FILE" | cut -d: -f1)
         if [ -n "$REAL_IP" ]; then
-            iptables -A OUTPUT -o wlan0 -p icmp -d "$REAL_IP" -j ACCEPT
+            iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p icmp -d "$REAL_IP" -j ACCEPT
         fi
 
         # Transparent redirect: intercept TCP from LAN clients, but EXCLUDE
         # traffic destined for the gateway itself (dashboard on port 8080)
-        iptables -t nat -A PREROUTING -i wlan1 -p tcp -d "${LAN_SUBNET:-192.168.4.0/24}" -j RETURN
-        iptables -t nat -A PREROUTING -i wlan1 -p tcp -j REDIRECT --to-ports 12345
+        iptables -t nat -A PREROUTING -i "$AP_INTERFACE" -p tcp -d "${LAN_SUBNET:-192.168.4.0/24}" -j RETURN
+        iptables -t nat -A PREROUTING -i "$AP_INTERFACE" -p tcp -j REDIRECT --to-ports 12345
         
         # Transparent DNS redirect: intercept UDP DNS queries on port 53 from wlan1
         # and redirect them to V2Ray's dokodemo-door (port 53535) which forwards to 9.9.9.9
-        iptables -t nat -A PREROUTING -i wlan1 -p udp --dport 53 -j REDIRECT --to-ports 53535
+        iptables -t nat -A PREROUTING -i "$AP_INTERFACE" -p udp --dport 53 -j REDIRECT --to-ports 53535
         
         # Allow REDIRECT'd packets into V2Ray (they arrive at INPUT with dport 12345 and 53535)
-        iptables -A INPUT -i wlan1 -p tcp --dport 12345 -j ACCEPT
-        iptables -A INPUT -i wlan1 -p udp --dport 53535 -j ACCEPT
+        iptables -A INPUT -i "$AP_INTERFACE" -p tcp --dport 12345 -j ACCEPT
+        iptables -A INPUT -i "$AP_INTERFACE" -p udp --dport 53535 -j ACCEPT
         # Also allow local Pi queries into the local DNS redirect, and response out
         iptables -A INPUT -i lo -p udp --dport 53535 -j ACCEPT
         iptables -A OUTPUT -o lo -p udp --dport 53535 -j ACCEPT
@@ -222,12 +222,12 @@ case $MODE in
         # Forward LAN traffic (for UDP which bypasses V2Ray transparent proxy)
         # Drop all UDP forwarding EXCEPT DNS, which we redirected in PREROUTING anyway!
         # DO NOT allow other UDP to leak out wlan0 unencrypted
-        iptables -A FORWARD -i wlan1 -o wlan0 -p udp -j DROP
-        iptables -A FORWARD -i wlan1 -o wlan0 -j ACCEPT
-        iptables -A FORWARD -i wlan0 -o wlan1 -m state --state ESTABLISHED,RELATED -j ACCEPT
+        iptables -A FORWARD -i "$AP_INTERFACE" -o "$UPLINK_INTERFACE" -p udp -j DROP
+        iptables -A FORWARD -i "$AP_INTERFACE" -o "$UPLINK_INTERFACE" -j ACCEPT
+        iptables -A FORWARD -i "$UPLINK_INTERFACE" -o "$AP_INTERFACE" -m state --state ESTABLISHED,RELATED -j ACCEPT
         
         # NAT for non-TCP traffic (UDP goes straight out, DNS already handled)
-        iptables -t nat -A POSTROUTING -o wlan0 -j MASQUERADE
+        iptables -t nat -A POSTROUTING -o "$UPLINK_INTERFACE" -j MASQUERADE
         
         # Leave Pi's own DNS using Upstream (192.168.1.1) to avoid 9.9.9.9 UDP drop by Hotel
         # LAN transparent DNS is safely intercepted by PREROUTING above.
