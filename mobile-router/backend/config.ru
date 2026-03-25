@@ -17,8 +17,13 @@ use(Class.new do
   end
 
   def call(env)
-    if env["PATH_INFO"] == "/"
+    case env["PATH_INFO"]
+    when "/"
       [302, { "Location" => "/index.html" }, []]
+    when "/desktop"
+      novnc_port = ENV.fetch("NOVNC_PORT", "6080")
+      host = env["HTTP_HOST"]&.split(":")&.first || "192.168.4.1"
+      [302, { "Location" => "http://#{host}:#{novnc_port}/vnc.html?autoconnect=true&resize=remote" }, []]
     else
       @app.call(env)
     end
@@ -26,7 +31,7 @@ use(Class.new do
 end)
 
 use(Rack::Static,
-  urls: ["/css", "/js", "/images", "/favicon.ico", "/index.html", "/style.css", "/app.js"],
+  urls: ["/css", "/js", "/images", "/favicon.ico", "/index.html", "/wifi.html", "/style.css", "/app.js", "/wifi.js"],
   root: "../frontend",
   index: "index.html",
   header_rules: [

@@ -7,8 +7,33 @@ networks:
 
 volumes:
   lokiguard-data:
+  lokiguard-pgdata:
 
 services:
+  # =============================================================================
+  # PostgreSQL — local credential & config storage
+  # =============================================================================
+  postgres:
+    image: postgres:17-alpine
+    container_name: lokiguard-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mobile_router_api_production}
+      POSTGRES_USER: ${POSTGRES_USER:-lokiguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lokiguard}
+    volumes:
+      - lokiguard-pgdata:/var/lib/postgresql/data
+    # Bind to host localhost so the router container (network_mode: host) can reach it
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - lokiguard
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lokiguard}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # =============================================================================
   # LokiGuard Mobile Router
   # All-in-one container: networking, VPN clients, web dashboard
@@ -24,6 +49,9 @@ services:
         GIT_SHA: ${GIT_SHA:-unknown}
     container_name: lokiguard-router
     restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
     # Privileged mode required for network configuration
     privileged: true
     # Host networking required to access wlan0/wlan1 interfaces
@@ -36,6 +64,8 @@ services:
     #  - net.ipv4.ip_forward=1
     #  - net.ipv4.conf.all.src_valid_mark=1
     environment:
+      # Database
+      - DATABASE_URL=${DATABASE_URL:-postgres://lokiguard:lokiguard@localhost:5432/mobile_router_api_production}
       # WiFi Hotspot
       - WIFI_SSID=${WIFI_SSID:-lokiguard}
       - WIFI_PASSWORD=${WIFI_PASSWORD:-change-me-to-a-strong-password}
@@ -58,11 +88,16 @@ services:
       # Health checks
       - HEALTH_CHECK_INTERVAL=${HEALTH_CHECK_INTERVAL:-30}
       - HEALTH_CHECK_FAILURES=${HEALTH_CHECK_FAILURES:-3}
-      # Interfaces
-      - AP_INTERFACE=${AP_INTERFACE:-wlan0}
-      - UPLINK_INTERFACE=${UPLINK_INTERFACE:-wlan1}
+      # Interfaces (wlan0 = built-in WiFi for uplink, wlan1 = USB dongle for AP)
+      - AP_INTERFACE=${AP_INTERFACE:-wlan1}
+      - UPLINK_INTERFACE=${UPLINK_INTERFACE:-wlan0}
+      # Network config file path on host
+      - NETWORK_CONFIG_PATH=${NETWORK_CONFIG_PATH:-/boot/firmware/network-config}
       # Logging
       - LOG_LEVEL=${LOG_LEVEL:-info}
+      # Remote Desktop (noVNC)
+      - NOVNC_PORT=${NOVNC_PORT:-6080}
+      - DISPLAY_RESOLUTION=${DISPLAY_RESOLUTION:-1280x720}
     volumes:
       - lokiguard-data:/data
       - ./backend:/app
@@ -70,6 +105,8 @@ services:
       # Mount config and scripts so rsync updates take effect without image rebuild
       - ./config:/etc/lokiguard/config
       - ./scripts:/opt/lokiguard/scripts
+      # Host network-config for WiFi credential management
+      - /boot/firmware:/boot/firmware
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
       interval: 30s

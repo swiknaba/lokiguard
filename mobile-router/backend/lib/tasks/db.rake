@@ -220,4 +220,3 @@ def format_schema_comments(table_name, schema)
   end
   lines.join("\n") + "\n#"
 end
-

@@ -42,7 +42,7 @@ mkdir -p /var/run/lokiguard /var/log/lokiguard "${CONFIG_DIR}"
 # =============================================================================
 # Step 1: Configure network interfaces
 # =============================================================================
-echo "[1/6] Configuring network interfaces..."
+echo "[1/7] Configuring network interfaces..."
 
 # Check if running in simulation/dev mode (no hardware interfaces)
 if ip link show "$AP_INTERFACE" >/dev/null 2>&1; then
@@ -60,7 +60,7 @@ fi
 # =============================================================================
 # Step 2: Generate hostapd config from template
 # =============================================================================
-echo "[2/6] Configuring WiFi hotspot..."
+echo "[2/7] Configuring WiFi hotspot..."
 
 envsubst < /etc/hostapd/hostapd.conf.template > /etc/hostapd/hostapd.conf
 
@@ -70,7 +70,7 @@ echo "  - Channel: ${WIFI_CHANNEL}"
 # =============================================================================
 # Step 3: Generate dnsmasq config from template
 # =============================================================================
-echo "[3/6] Configuring DHCP/DNS..."
+echo "[3/7] Configuring DHCP/DNS..."
 
 envsubst < /etc/dnsmasq.conf.template > /etc/dnsmasq.conf
 
@@ -80,7 +80,7 @@ echo "  - DNS: ${DNS_SERVER}"
 # =============================================================================
 # Step 4: Start network services
 # =============================================================================
-echo "[4/6] Starting network services..."
+echo "[4/7] Starting network services..."
 
 # Start dnsmasq (only if we have an interface to bind to, or maybe just try anyway but it acts as local DNS)
 if [ "$HAS_AP_IF" = true ]; then
@@ -96,7 +96,7 @@ fi
 # =============================================================================
 # Step 5: Configure iptables (basic NAT, kill switch comes later)
 # =============================================================================
-echo "[5/6] Configuring firewall..."
+echo "[5/7] Configuring firewall..."
 
 # Flush existing rules
 iptables -F
@@ -118,11 +118,28 @@ else
 fi
 
 # =============================================================================
-# Step 6: Start web dashboard
+# Step 6: Start Remote Desktop (noVNC)
 # =============================================================================
-echo "[6/6] Starting web dashboard..."
+echo "[6/7] Starting remote desktop..."
+
+if [ -f "${SCRIPTS_DIR}/start-desktop.sh" ]; then
+    bash "${SCRIPTS_DIR}/start-desktop.sh" &
+    echo "  - Remote desktop starting in background"
+else
+    echo "  - WARNING: start-desktop.sh not found, skipping remote desktop"
+fi
+
+# =============================================================================
+# Step 7: Start web dashboard
+# =============================================================================
+echo "[7/7] Starting web dashboard..."
 
 cd /app
+
+# Ensure database exists and schema is up to date (idempotent)
+echo "  - Running database setup..."
+RACK_ENV=production bundle exec rake db:create 2>&1 || echo "  - WARNING: db:create failed (non-fatal)"
+RACK_ENV=production bundle exec rake db:migrate 2>&1 || echo "  - WARNING: db:migrate failed (non-fatal)"
 
 # Check if Kirei app is present
 if [ -f "config/puma.rb" ]; then
@@ -144,12 +161,13 @@ fi
 # =============================================================================
 echo "========================================"
 echo "  LokiGuard Mobile Router Ready!"
-echo "  Dashboard: http://localhost:${DASHBOARD_PORT}"
+echo "  Dashboard: http://lokiguard.local"
 if [ "$HAS_AP_IF" = true ]; then
     echo "  WiFi: ${WIFI_SSID}"
 else
     echo "  WiFi: Disabled (Simulation Mode)"
 fi
+echo "  Desktop:  http://lokiguard.local:${NOVNC_PORT:-6080}"
 echo "========================================"
 
 # Save status
@@ -180,6 +198,11 @@ while true; do
             echo "WARNING: dnsmasq died, restarting..."
             dnsmasq --conf-file=/etc/dnsmasq.conf
         fi
+    fi
+
+    if ! pgrep x11vnc > /dev/null; then
+        echo "WARNING: x11vnc died, restarting desktop..."
+        bash "${SCRIPTS_DIR}/start-desktop.sh" &
     fi
     
     sleep 30

@@ -52,6 +52,7 @@ docker buildx build \
     --platform linux/arm64 \
     --build-arg GIT_SHA="$GIT_SHA" \
     --tag "$IMAGE_NAME:latest" \
+    --tag "$IMAGE_NAME:$GIT_SHA" \
     --output type=docker,dest=../build/image.tar \
     $EXTRA_ARGS \
     .
