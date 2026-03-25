@@ -16,22 +16,23 @@ export DISPLAY="${DISPLAY_NUM}"
 pkill -f "Xvfb ${DISPLAY_NUM}" 2>/dev/null || true
 pkill -f "x11vnc.*${DISPLAY_NUM}" 2>/dev/null || true
 pkill -f "websockify.*${NOVNC_PORT}" 2>/dev/null || true
+rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 2>/dev/null || true
 sleep 1
 
 echo "  [Desktop] Starting virtual display (${RESOLUTION})..."
 Xvfb "${DISPLAY_NUM}" -screen 0 "${RESOLUTION}x24" &
 XVFB_PID=$!
 
-# Wait for Xvfb to be ready (up to 5 seconds)
+# Wait for Xvfb to create the X11 socket (up to 5 seconds)
 for i in $(seq 1 10); do
-    if xdpyinfo -display "${DISPLAY_NUM}" >/dev/null 2>&1; then
-        echo "  [Desktop] Virtual display ready"
+    if [ -e "/tmp/.X11-unix/X1" ]; then
+        echo "  [Desktop] Virtual display ready (pid: ${XVFB_PID})"
         break
     fi
     sleep 0.5
 done
 
-if ! xdpyinfo -display "${DISPLAY_NUM}" >/dev/null 2>&1; then
+if [ ! -e "/tmp/.X11-unix/X1" ]; then
     echo "  [Desktop] ERROR: Xvfb failed to start"
     exit 1
 fi
@@ -41,10 +42,6 @@ openbox &
 sleep 0.5
 
 echo "  [Desktop] Starting VNC server on localhost:${VNC_PORT}..."
-# -localhost: only accept connections from localhost (websockify proxies from LAN)
-# -nopw: no password — security provided by hotspot WiFi password
-# -shared: allow multiple viewers
-# -forever: don't exit after first client disconnects
 x11vnc \
   -display "${DISPLAY_NUM}" \
   -localhost \
