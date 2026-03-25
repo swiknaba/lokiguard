@@ -44,7 +44,7 @@ info() { echo -e "${CYAN}[INFO]${NC} $1"; }
 # ── SSH ──────────────────────────────────────────────────────────────────────
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/lokiguard}"
 SSH_KEY_OPT="-i $SSH_KEY"
-SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o GSSAPIAuthentication=no -o ServerAliveInterval=10 -o ConnectTimeout=10 $SSH_KEY_OPT"
+SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o GSSAPIAuthentication=no -o ServerAliveInterval=10 -o ConnectTimeout=30 $SSH_KEY_OPT"
 
 remote() { ssh $SSH_OPTS "$PI_USER@$PI_HOST" "$@"; }
 

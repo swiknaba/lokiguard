@@ -49,7 +49,9 @@ if ip link show "$AP_INTERFACE" >/dev/null 2>&1; then
     # Set up AP interface with static IP
     ip addr add "${LAN_GATEWAY}/24" dev "$AP_INTERFACE" 2>/dev/null || true
     ip link set "$AP_INTERFACE" up
-    echo "  - $AP_INTERFACE: ${LAN_GATEWAY}"
+    # Disable WiFi power management — prevents throughput drops on USB dongles
+    iw dev "$AP_INTERFACE" set power_save off 2>/dev/null || true
+    echo "  - $AP_INTERFACE: ${LAN_GATEWAY} (power save off)"
     HAS_AP_IF=true
 else
     echo "  - WARNING: $AP_INTERFACE interface not found. WiFi hotspot will NOT be started."
