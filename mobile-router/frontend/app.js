@@ -421,5 +421,5 @@ fetchStatus();
 fetchVersion();
 loadSpeedtestHistory();
 
-// Poll status every 5 seconds
-setInterval(fetchStatus, 5000);
+// Poll status every 10 seconds (server caches expensive lookups)
+setInterval(fetchStatus, 10000);
