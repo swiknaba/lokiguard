@@ -78,7 +78,7 @@ setup_bootstrap() {
     # Allow HTTP/HTTPS (to contact API) - include 8080 for dev/non-standard ports
     iptables -A BOOTSTRAP -p tcp --dport 80 -j ACCEPT
     iptables -A BOOTSTRAP -p tcp --dport 443 -j ACCEPT
-    iptables -A BOOTSTRAP -p tcp --dport 8080 -j ACCEPT
+    iptables -A BOOTSTRAP -p tcp --dport 80 -j ACCEPT
     
     # Allow NTP
     iptables -A BOOTSTRAP -p udp --dport 123 -j ACCEPT
@@ -204,7 +204,7 @@ case $MODE in
         fi
 
         # Transparent redirect: intercept TCP from LAN clients, but EXCLUDE
-        # traffic destined for the gateway itself (dashboard on port 8080)
+        # traffic destined for the gateway itself (dashboard on port 80)
         iptables -t nat -A PREROUTING -i "$AP_INTERFACE" -p tcp -d "${LAN_SUBNET:-192.168.4.0/24}" -j RETURN
         iptables -t nat -A PREROUTING -i "$AP_INTERFACE" -p tcp -j REDIRECT --to-ports 12345
         

@@ -105,11 +105,11 @@ COPY backend/ /app/
 COPY frontend/ /frontend/
 
 # Expose dashboard port
-EXPOSE 8080
+EXPOSE 80
 
 # Health check (overridden by docker-compose)
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=60s \
-    CMD curl -f http://localhost:8080/healthz || exit 1
+    CMD curl -f http://localhost/healthz || exit 1
 
 # Entrypoint
 ENTRYPOINT ["/opt/lokiguard/scripts/entrypoint.sh"]
