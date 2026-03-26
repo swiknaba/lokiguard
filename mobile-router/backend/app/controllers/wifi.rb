@@ -39,11 +39,14 @@ module Controllers
       existing = WifiNetwork.find_by(ssid: ssid)
       return render_json({ network: { id: existing.id, ssid: existing.ssid } }, status: 200) if existing
 
+      now = Time.now.to_s
       network = WifiNetwork.create(
         id: WifiNetwork.generate_human_id,
         ssid: ssid,
         password: password,
-        regulatory_domain: regulatory_domain
+        regulatory_domain: regulatory_domain,
+        created_at: now,
+        updated_at: now,
       )
 
       render_json({ network: { id: network.id, ssid: network.ssid } }, status: 201)
