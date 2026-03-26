@@ -69,6 +69,12 @@ iptables -A LOKIGUARD-INPUT -p tcp --dport 22 -j ACCEPT
 # Allow noVNC (TCP/6080) for remote desktop
 iptables -A LOKIGUARD-INPUT -i "$AP_INTERFACE" -p tcp --dport 6080 -j ACCEPT
 
+# Allow Docker bridge traffic (sidecar containers like Postgres)
+# The router runs in network_mode:host; docker-proxy forwards
+# 127.0.0.1:5432 → bridge:5432 via these interfaces.
+iptables -A LOKIGUARD-INPUT -i docker0 -j ACCEPT
+iptables -A LOKIGUARD-INPUT -i br-+ -j ACCEPT
+
 # ==============================================================================
 # OUTPUT CHAIN
 # ==============================================================================
@@ -100,12 +106,24 @@ iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 8080 -j ACCEP
 # Allow SSH responses on Uplink (headless management)
 iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --sport 22 -j ACCEPT
 
+# Allow Docker bridge traffic (docker-proxy → Postgres container)
+iptables -A LOKIGUARD-OUTPUT -o docker0 -j ACCEPT
+iptables -A LOKIGUARD-OUTPUT -o br-+ -j ACCEPT
+
 # ==============================================================================
 # FORWARD CHAIN
 # ==============================================================================
 
 # Drop everything by default (Kill Switch)
 # Rules to allow VPN traffic will be added by switch-mode.sh
+
+# Allow Docker bridge traffic (Postgres and other sidecar containers)
+# The router runs in network_mode:host, so Docker DNAT forwards
+# 127.0.0.1:5432 → bridge-IP:5432 via the FORWARD chain.
+iptables -A LOKIGUARD-FORWARD -o docker0 -j ACCEPT
+iptables -A LOKIGUARD-FORWARD -i docker0 -j ACCEPT
+iptables -A LOKIGUARD-FORWARD -o br-+ -j ACCEPT
+iptables -A LOKIGUARD-FORWARD -i br-+ -j ACCEPT
 
 # ==============================================================================
 # MANGLE CHAIN (MTU Blackhole Fixes)
