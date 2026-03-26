@@ -38,7 +38,7 @@ echo "Client Public Key: ${CLIENT_PUBLIC_KEY}"
 echo "Fetching exit node info from ${API_URL}..."
 
 fetch_server_key() {
-    curl -s --fail "${API_URL}/public-key"
+    curl -s --fail --connect-timeout 5 --max-time 15 "${API_URL}/public-key"
 }
 
 SERVER_INFO=""
@@ -76,6 +76,7 @@ fi
 # 2.5 Register this client with the exit node
 echo "Registering peer with exit node..."
 REGISTER_RESPONSE=$(curl -s -X POST "${API_URL}/register-peer" \
+    --connect-timeout 5 --max-time 15 \
     -H "Content-Type: application/json" \
     -d "{\"public_key\":\"${CLIENT_PUBLIC_KEY}\"}" || echo "{}")
 
@@ -92,7 +93,7 @@ fi
 export WG_CLIENT_IP
 
 # 2.6 Fetch Node Info for Dashboard
-NODE_INFO_JSON=$(curl -s "${API_URL}/node-info" || echo "{}")
+NODE_INFO_JSON=$(curl -s --connect-timeout 5 --max-time 15 "${API_URL}/node-info" || echo "{}")
 NODE_NAME=$(echo "$NODE_INFO_JSON" | ruby -r json -e 'puts JSON.parse($stdin.read)["name"] rescue "Unknown"')
 NODE_LOCATION=$(echo "$NODE_INFO_JSON" | ruby -r json -e 'puts JSON.parse($stdin.read)["location"] rescue "?"')
 
