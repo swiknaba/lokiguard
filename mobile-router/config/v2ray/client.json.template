@@ -1,4 +1,13 @@
 {
+  "dns": {
+    "hosts": {
+      "lokiguard.local": "192.168.4.1"
+    },
+    "servers": [
+      "9.9.9.9",
+      "8.8.8.8"
+    ]
+  },
   "inbounds": [
     {
       "tag": "transparent",
@@ -56,11 +65,25 @@
           "path": "${WS_PATH}",
           "headers": {"Host": "${EXIT_NODE_IP}"}
         }
+      },
+      "mux": {
+        "enabled": true,
+        "concurrency": 8
       }
+    },
+    {
+      "tag": "dns-out",
+      "protocol": "dns"
     }
   ],
   "routing": {
     "domainStrategy": "AsIs",
-    "rules": []
+    "rules": [
+      {
+        "type": "field",
+        "inboundTag": ["dns-in"],
+        "outboundTag": "dns-out"
+      }
+    ]
   }
 }

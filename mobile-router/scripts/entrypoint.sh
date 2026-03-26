@@ -44,19 +44,32 @@ mkdir -p /var/run/lokiguard /var/log/lokiguard "${CONFIG_DIR}"
 # =============================================================================
 echo "[1/7] Configuring network interfaces..."
 
-# Check if running in simulation/dev mode (no hardware interfaces)
-if ip link show "$AP_INTERFACE" >/dev/null 2>&1; then
+# Wait for the AP interface (USB WiFi dongle) to appear.
+# After a cold boot, USB devices can take 10-30s to initialize.
+AP_WAIT_MAX=60
+AP_WAIT_COUNT=0
+HAS_AP_IF=false
+
+while [ "$AP_WAIT_COUNT" -lt "$AP_WAIT_MAX" ]; do
+    if ip link show "$AP_INTERFACE" >/dev/null 2>&1; then
+        HAS_AP_IF=true
+        break
+    fi
+    AP_WAIT_COUNT=$((AP_WAIT_COUNT + 2))
+    echo "  - Waiting for $AP_INTERFACE... (${AP_WAIT_COUNT}/${AP_WAIT_MAX}s)"
+    sleep 2
+done
+
+if [ "$HAS_AP_IF" = true ]; then
     # Set up AP interface with static IP
     ip addr add "${LAN_GATEWAY}/24" dev "$AP_INTERFACE" 2>/dev/null || true
     ip link set "$AP_INTERFACE" up
     # Disable WiFi power management — prevents throughput drops on USB dongles
     iw dev "$AP_INTERFACE" set power_save off 2>/dev/null || true
     echo "  - $AP_INTERFACE: ${LAN_GATEWAY} (power save off)"
-    HAS_AP_IF=true
 else
-    echo "  - WARNING: $AP_INTERFACE interface not found. WiFi hotspot will NOT be started."
-    echo "  - This is expected in a container environment without hardware pass-through."
-    HAS_AP_IF=false
+    echo "  - WARNING: $AP_INTERFACE interface not found after ${AP_WAIT_MAX}s."
+    echo "  - WiFi hotspot will NOT be started."
 fi
 
 # =============================================================================
@@ -107,9 +120,9 @@ fi
 # =============================================================================
 echo "[5/7] Configuring firewall..."
 
-# Flush existing rules
-iptables -F
-iptables -t nat -F
+# Do NOT flush existing rules natively because this container runs in network_mode: host
+# and flushing will destroy Docker's port forwards (like PostgreSQL on 5432).
+# Rely on kill-switch to manage its own chains.
 
 # Default policies (permissive until VPN connects)
 iptables -P INPUT ACCEPT
