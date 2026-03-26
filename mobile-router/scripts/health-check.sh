@@ -14,7 +14,7 @@ check_connection() {
     # Check if we are connected (VPN interface or proxy process exists)
     if ip link show wg0 >/dev/null 2>&1; then
         IFACE="wg0"
-    elif pgrep v2ray > /dev/null 2>&1; then
+    elif pgrep -f v2ray > /dev/null 2>&1; then
         # V2Ray stealth mode uses dokodemo-door (transparent proxy), not tun0
         # Verify it's actually listening on our proxy port
         if ss -tlnp 2>/dev/null | grep -q ':12345'; then

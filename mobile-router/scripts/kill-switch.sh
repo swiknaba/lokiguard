@@ -51,8 +51,11 @@ iptables -A LOKIGUARD-INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
 iptables -A LOKIGUARD-INPUT -i "$AP_INTERFACE" -p udp --dport 53 -j ACCEPT
 iptables -A LOKIGUARD-INPUT -i "$AP_INTERFACE" -p tcp --dport 53 -j ACCEPT
 
-# Allow DHCP (UDP/67) from local LAN
+# Allow DHCP (UDP/67,68) from local LAN
 iptables -A LOKIGUARD-INPUT -i "$AP_INTERFACE" -p udp --dport 67 -j ACCEPT
+
+# Allow DHCP renewals from Uplink (Hotel WiFi)
+iptables -A LOKIGUARD-INPUT -i "$UPLINK_INTERFACE" -p udp --sport 67 --dport 68 -j ACCEPT
 
 # Allow access to Web Dashboard (TCP/80) from LAN
 iptables -A LOKIGUARD-INPUT -i "$AP_INTERFACE" -p tcp --dport 80 -j ACCEPT
@@ -89,9 +92,10 @@ iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 123 -j ACCEPT
 iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 53 -j ACCEPT
 iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 53 -j ACCEPT
 
-# Allow HTTP/HTTPS out the uplink (speedtest, health checks)
+# Allow HTTP/HTTPS and API (8080) out the uplink (speedtest, health checks, exit node node-info)
 iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 80 -j ACCEPT
 iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 443 -j ACCEPT
+iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 8080 -j ACCEPT
 
 # Allow SSH responses on Uplink (headless management)
 iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --sport 22 -j ACCEPT
