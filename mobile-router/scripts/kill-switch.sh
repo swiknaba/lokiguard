@@ -54,11 +54,11 @@ iptables -A LOKIGUARD-INPUT -i "$AP_INTERFACE" -p tcp --dport 53 -j ACCEPT
 # Allow DHCP (UDP/67) from local LAN
 iptables -A LOKIGUARD-INPUT -i "$AP_INTERFACE" -p udp --dport 67 -j ACCEPT
 
-# Allow access to Web Dashboard (TCP/8080) from LAN
-iptables -A LOKIGUARD-INPUT -i "$AP_INTERFACE" -p tcp --dport 8080 -j ACCEPT
+# Allow access to Web Dashboard (TCP/80) from LAN
+iptables -A LOKIGUARD-INPUT -i "$AP_INTERFACE" -p tcp --dport 80 -j ACCEPT
 
 # Allow dashboard from any interface (container might have different names)
-iptables -A LOKIGUARD-INPUT -p tcp --dport 8080 -j ACCEPT
+iptables -A LOKIGUARD-INPUT -p tcp --dport 80 -j ACCEPT
 
 # Allow SSH (TCP/22) for management
 iptables -A LOKIGUARD-INPUT -p tcp --dport 22 -j ACCEPT

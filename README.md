@@ -24,7 +24,7 @@ A portable Raspberry Pi-based VPN router that creates secure tunnels through sel
 - 🌐 **Captive Portal Support**: Handle hotel WiFi login pages
 - 🔄 **Automatic Failover**: Switch to backup exit nodes on failure
 - 🛡️ **Kill Switch**: Block all traffic if VPN disconnects
-- 📱 **Web Dashboard**: Simple configuration at 192.168.4.1:8080
+- 📱 **Web Dashboard**: Simple configuration at lokiguard.local
 - 🏠 **Self-Hosted**: Full control over your exit nodes
 
 ## Usage
@@ -38,7 +38,7 @@ A portable Raspberry Pi-based VPN router that creates secure tunnels through sel
 
 ### 2. Open the Dashboard
 
-Navigate to **<http://192.168.4.1:8080>** from any device connected to the LokiGuard WiFi.
+Navigate to **<http://lokiguard.local>** (or http://192.168.4.1) from any device connected to the LokiGuard WiFi.
 
 ### 3. Choose a VPN Mode
 
@@ -145,7 +145,7 @@ cp .env.example .env
 docker-compose up -d
 ```
 
-Then connect to "lokiguard" and access the dashboard at <http://192.168.4.1:8080>
+Then connect to "lokiguard" and access the dashboard at <http://lokiguard.local>
 
 ### Build with Version Information
 
