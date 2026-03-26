@@ -66,6 +66,13 @@ echo "[2/7] Configuring WiFi hotspot..."
 
 envsubst < /etc/hostapd/hostapd.conf.template > /etc/hostapd/hostapd.conf
 
+# Belt-and-suspenders: ensure interface= line is never empty
+# (envsubst on Alpine sometimes fails to substitute exported vars)
+if grep -q '^interface=$' /etc/hostapd/hostapd.conf; then
+    echo "  - WARNING: envsubst left interface= empty, patching with $AP_INTERFACE"
+    sed -i "s/^interface=$/interface=${AP_INTERFACE}/" /etc/hostapd/hostapd.conf
+fi
+
 echo "  - SSID: ${WIFI_SSID}"
 echo "  - Channel: ${WIFI_CHANNEL}"
 
@@ -89,7 +96,7 @@ if [ "$HAS_AP_IF" = true ]; then
     dnsmasq --conf-file=/etc/dnsmasq.conf
     echo "  - dnsmasq started"
     
-    hostapd -B /etc/hostapd/hostapd.conf
+    hostapd -B -i "$AP_INTERFACE" /etc/hostapd/hostapd.conf
     echo "  - hostapd started (WiFi: ${WIFI_SSID})"
 else
     echo "  - Skipping dnsmasq and hostapd (no hardware interface)"
@@ -193,7 +200,7 @@ while true; do
     if [ "$HAS_AP_IF" = true ]; then
         if ! pgrep hostapd > /dev/null; then
             echo "WARNING: hostapd died, restarting..."
-            hostapd -B /etc/hostapd/hostapd.conf
+            hostapd -B -i "$AP_INTERFACE" /etc/hostapd/hostapd.conf
         fi
         
         if ! pgrep dnsmasq > /dev/null; then
