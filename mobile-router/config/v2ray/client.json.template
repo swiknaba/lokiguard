@@ -1,4 +1,7 @@
 {
+  "log": {
+    "loglevel": "error"
+  },
   "dns": {
     "hosts": {
       "lokiguard.local": "192.168.4.1"
