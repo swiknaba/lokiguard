@@ -75,10 +75,9 @@ setup_bootstrap() {
     iptables -A BOOTSTRAP -p udp --dport 53 -j ACCEPT
     iptables -A BOOTSTRAP -p tcp --dport 53 -j ACCEPT
     
-    # Allow HTTP/HTTPS (to contact API) - include 8080 for dev/non-standard ports
+    # Allow HTTP/HTTPS (to contact API)
     iptables -A BOOTSTRAP -p tcp --dport 80 -j ACCEPT
     iptables -A BOOTSTRAP -p tcp --dport 443 -j ACCEPT
-    iptables -A BOOTSTRAP -p tcp --dport 80 -j ACCEPT
     
     # Allow NTP
     iptables -A BOOTSTRAP -p udp --dport 123 -j ACCEPT
