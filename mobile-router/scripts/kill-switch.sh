@@ -15,6 +15,7 @@ UPLINK_INTERFACE="${UPLINK_INTERFACE:-wlan0}"
 
 for CHAIN in LOKIGUARD-INPUT LOKIGUARD-OUTPUT LOKIGUARD-FORWARD; do
     iptables -N "$CHAIN" 2>/dev/null || iptables -F "$CHAIN"
+    ip6tables -N "$CHAIN" 2>/dev/null || ip6tables -F "$CHAIN" 2>/dev/null || true
 done
 
 # Flush only the mangle table (Docker doesn't use mangle)
@@ -22,20 +23,22 @@ iptables -t mangle -F
 
 # ── Hook our custom chains into the built-in chains (idempotent) ─────────────
 
-# Remove existing jumps first (idempotent re-entry)
-iptables -D INPUT -j LOKIGUARD-INPUT 2>/dev/null || true
-iptables -D OUTPUT -j LOKIGUARD-OUTPUT 2>/dev/null || true
-iptables -D FORWARD -j LOKIGUARD-FORWARD 2>/dev/null || true
+for ipt in iptables ip6tables; do
+    # Remove existing jumps first (idempotent re-entry)
+    $ipt -D INPUT -j LOKIGUARD-INPUT 2>/dev/null || true
+    $ipt -D OUTPUT -j LOKIGUARD-OUTPUT 2>/dev/null || true
+    $ipt -D FORWARD -j LOKIGUARD-FORWARD 2>/dev/null || true
 
-# Insert at the top so our rules are evaluated first
-iptables -I INPUT 1 -j LOKIGUARD-INPUT
-iptables -I OUTPUT 1 -j LOKIGUARD-OUTPUT
-iptables -I FORWARD 1 -j LOKIGUARD-FORWARD
+    # Insert at the top so our rules are evaluated first
+    $ipt -I INPUT 1 -j LOKIGUARD-INPUT 2>/dev/null || true
+    $ipt -I OUTPUT 1 -j LOKIGUARD-OUTPUT 2>/dev/null || true
+    $ipt -I FORWARD 1 -j LOKIGUARD-FORWARD 2>/dev/null || true
 
-# Set default policies to DROP
-iptables -P INPUT DROP
-iptables -P FORWARD DROP
-iptables -P OUTPUT DROP
+    # Set default policies to DROP (kill switch active)
+    $ipt -P INPUT DROP 2>/dev/null || true
+    $ipt -P FORWARD DROP 2>/dev/null || true
+    $ipt -P OUTPUT DROP 2>/dev/null || true
+done
 
 # ==============================================================================
 # INPUT CHAIN
@@ -132,5 +135,18 @@ iptables -A LOKIGUARD-FORWARD -i br-+ -j ACCEPT
 # Clamp TCP MSS to prevent PMTUD blackholes on restrictive hotel WiFi
 iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1360
 iptables -t mangle -A OUTPUT -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1360
+
+# ==============================================================================
+# IPv6 KILL SWITCH (Prevent Leaks)
+# ==============================================================================
+
+# IPv6 is deliberately restricted to prevent bypassing the VPN tunnel (IPv6 leak).
+# We only allow local loopback and established connections. Everything else is dropped.
+
+ip6tables -A LOKIGUARD-INPUT -i lo -j ACCEPT 2>/dev/null || true
+ip6tables -A LOKIGUARD-OUTPUT -o lo -j ACCEPT 2>/dev/null || true
+
+ip6tables -A LOKIGUARD-INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT 2>/dev/null || true
+ip6tables -A LOKIGUARD-OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT 2>/dev/null || true
 
 echo "Kill switch enabled (LOKIGUARD-* chains). Docker chains preserved."

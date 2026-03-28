@@ -53,14 +53,20 @@ export UDP_PORT=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.
 export EXIT_NODE_IP=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read).fetch("ip") rescue "'$WIREGUARD_SERVER_IP'"')
 
 # Resolve the V2Ray domain to an IP now (while DNS is still open via bootstrap)
-# Force IPv4 to avoid V2Ray failing on IPv4-only WiFi networks with IPv6 DNS hits.
-RESOLVED=$(getent hosts "$EXIT_NODE_IP" 2>/dev/null | awk '{print $1}' | grep '\.' | head -1)
-if [ -n "$RESOLVED" ] && [ "$RESOLVED" != "$EXIT_NODE_IP" ]; then
-    echo "Resolved V2Ray endpoint: ${EXIT_NODE_IP} -> ${RESOLVED}"
-    export EXIT_NODE_RESOLVED_IP="$RESOLVED"
+# Prefer IPv6 to utilize higher speed / less congested backbones.
+RESOLVED_IPV6=$(getent hosts "$EXIT_NODE_IP" 2>/dev/null | awk '{print $1}' | grep ':' | head -1)
+if [ -n "$RESOLVED_IPV6" ]; then
+    echo "Resolved V2Ray endpoint: ${EXIT_NODE_IP} -> IPv6: ${RESOLVED_IPV6}"
+    export EXIT_NODE_RESOLVED_IP="$RESOLVED_IPV6"
 else
-    # EXIT_NODE_IP is already an IP address, or resolution failed
-    export EXIT_NODE_RESOLVED_IP="$EXIT_NODE_IP"
+    RESOLVED_IPV4=$(getent hosts "$EXIT_NODE_IP" 2>/dev/null | awk '{print $1}' | grep '\.' | head -1)
+    if [ -n "$RESOLVED_IPV4" ] && [ "$RESOLVED_IPV4" != "$EXIT_NODE_IP" ]; then
+        echo "Resolved V2Ray endpoint: ${EXIT_NODE_IP} -> IPv4: ${RESOLVED_IPV4}"
+        export EXIT_NODE_RESOLVED_IP="$RESOLVED_IPV4"
+    else
+        # EXIT_NODE_IP is already an IP address, or resolution failed
+        export EXIT_NODE_RESOLVED_IP="$EXIT_NODE_IP"
+    fi
 fi
 
 if [ -z "$V2RAY_UUID" ]; then
