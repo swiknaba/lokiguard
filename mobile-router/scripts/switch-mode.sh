@@ -34,17 +34,24 @@ if [ -n "$EXIT_NODE_URL" ]; then
     HOSTNAME=$(echo "$EXIT_NODE_URL" | cut -d':' -f1)
     PORT=$(echo "$EXIT_NODE_URL" | cut -d':' -f2)
     
-    # Resolve DNS now while network is open (force IPv4)
+    # Resolve DNS now while network is open (prefer IPv6, fallback to IPv4)
     echo "Pre-resolving DNS for ${HOSTNAME}..."
-    RESOLVED_IP=$(getent hosts "$HOSTNAME" 2>/dev/null | awk '{print $1}' | grep '\.' | head -1)
-    
-    if [ -n "$RESOLVED_IP" ]; then
-        echo "  Resolved ${HOSTNAME} -> ${RESOLVED_IP}"
+    RESOLVED_IPV6=$(getent hosts "$HOSTNAME" 2>/dev/null | awk '{print $1}' | grep ':' | head -1)
+    if [ -n "$RESOLVED_IPV6" ]; then
+        RESOLVED_IP="$RESOLVED_IPV6"
+        echo "  Resolved ${HOSTNAME} -> IPv6: ${RESOLVED_IP}"
         echo "${RESOLVED_IP}:${PORT}" > "$RESOLVED_IP_FILE"
         export EXIT_NODE_API_URL="${RESOLVED_IP}:${PORT}"
     else
-        echo "  Warning: Could not resolve ${HOSTNAME}, will try with hostname"
-        export EXIT_NODE_API_URL="${EXIT_NODE_URL}"
+        RESOLVED_IP=$(getent hosts "$HOSTNAME" 2>/dev/null | awk '{print $1}' | grep '\.' | head -1)
+        if [ -n "$RESOLVED_IP" ]; then
+            echo "  Resolved ${HOSTNAME} -> IPv4: ${RESOLVED_IP}"
+            echo "${RESOLVED_IP}:${PORT}" > "$RESOLVED_IP_FILE"
+            export EXIT_NODE_API_URL="${RESOLVED_IP}:${PORT}"
+        else
+            echo "  Warning: Could not resolve ${HOSTNAME}, will try with hostname"
+            export EXIT_NODE_API_URL="${EXIT_NODE_URL}"
+        fi
     fi
 fi
 
@@ -218,10 +225,21 @@ case $MODE in
         iptables -A INPUT -i lo -p udp --dport 53535 -j ACCEPT
         iptables -A OUTPUT -o lo -p udp --dport 53535 -j ACCEPT
         
-        # Forward LAN traffic (for UDP which bypasses V2Ray transparent proxy)
-        # Drop all UDP forwarding EXCEPT DNS, which we redirected in PREROUTING anyway!
-        # DO NOT allow other UDP to leak out wlan0 unencrypted
-        iptables -A FORWARD -i "$AP_INTERFACE" -o "$UPLINK_INTERFACE" -p udp -j DROP
+        # Transparent UDP Proxy (TPROXY)
+        # We use firewall marks and the mangle table to intercept UDP and route it locally to V2Ray
+        iptables -t mangle -N V2RAY-TPROXY 2>/dev/null || iptables -t mangle -F V2RAY-TPROXY
+        # Provide the fwmark and redirect to dokodemo-door port 12345
+        iptables -t mangle -A V2RAY-TPROXY -p udp -j TPROXY --on-port 12345 --tproxy-mark 1
+        
+        # Intercept UDP from the LAN (except DNS which is explicitly handled above)
+        iptables -t mangle -A PREROUTING -i "$AP_INTERFACE" -p udp ! --dport 53 -j V2RAY-TPROXY
+        
+        # IP route rules to push marked packets to the local loopback 
+        ip rule del fwmark 1 table 100 2>/dev/null || true
+        ip rule add fwmark 1 table 100 2>/dev/null || true
+        ip route add local 0.0.0.0/0 dev lo table 100 2>/dev/null || true
+
+        # Forward LAN traffic (TCP NAT fallback/ICMP ping)
         iptables -A FORWARD -i "$AP_INTERFACE" -o "$UPLINK_INTERFACE" -j ACCEPT
         iptables -A FORWARD -i "$UPLINK_INTERFACE" -o "$AP_INTERFACE" -m state --state ESTABLISHED,RELATED -j ACCEPT
         
