@@ -4,9 +4,12 @@ Ruby API for LokiGuard exit nodes using the Kirei framework.
 
 ## Endpoints
 
-- `GET /healthz` - Health check (returns 204)
-- `GET /public-key` - WireGuard public key and endpoint
-- `GET /node-info` - Node metadata (name, location, protocols)
+- `GET /api/healthz` - Health check (returns 204)
+- `GET /api/livez` - Liveness probe
+- `GET /api/public-key` - WireGuard public key and endpoint
+- `GET /api/node-info` - Node metadata (name, location, protocols)
+- `POST /api/register-peer` - Register a WireGuard peer
+- `GET /api/subscribe` - VMess subscription link for V2Ray clients
 
 ## Development
 

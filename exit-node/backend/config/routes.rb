@@ -7,35 +7,42 @@ module Kirei::Routing
       # Health checks
       Route.new(
         verb: Verb::GET,
-        path: "/livez",
+        path: "/api/livez",
         controller: Controllers::Health,
         action: "livez",
       ),
       Route.new(
         verb: Verb::GET,
-        path: "/healthz",
+        path: "/api/healthz",
         controller: Controllers::Health,
         action: "healthz",
       ),
       # Node information
       Route.new(
         verb: Verb::GET,
-        path: "/public-key",
+        path: "/api/public-key",
         controller: Controllers::Node,
         action: "public_key",
       ),
       Route.new(
         verb: Verb::GET,
-        path: "/node-info",
+        path: "/api/node-info",
         controller: Controllers::Node,
         action: "info",
       ),
       # Peer registration
       Route.new(
         verb: Verb::POST,
-        path: "/register-peer",
+        path: "/api/register-peer",
         controller: Controllers::Node,
         action: "register_peer",
+      ),
+      # VMess subscription for V2Ray desktop clients
+      Route.new(
+        verb: Verb::GET,
+        path: "/api/subscribe",
+        controller: Controllers::Node,
+        action: "subscribe",
       ),
     ],
   )

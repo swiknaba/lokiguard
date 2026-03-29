@@ -132,14 +132,14 @@ services:
       - web-proxy
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.loki-api.rule=Host(`${NODE_IP:-exit.example.com}`) && (PathPrefix(`/healthz`) || PathPrefix(`/node-info`) || PathPrefix(`/public-key`) || PathPrefix(`/register-peer`))"
+      - "traefik.http.routers.loki-api.rule=Host(`${NODE_IP:-exit.example.com}`) && PathPrefix(`/api`)"
       - "traefik.http.routers.loki-api.entrypoints=websecure"
       - "traefik.http.routers.loki-api.tls=true"
       - "traefik.http.services.loki-api.loadbalancer.server.port=${API_PORT:-8080}"
     depends_on:
       - wireguard
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/healthz"]
       interval: 30s
       timeout: 10s
       retries: 3

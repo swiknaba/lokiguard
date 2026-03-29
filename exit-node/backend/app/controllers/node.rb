@@ -26,5 +26,13 @@ module Controllers
       result = RegisterPeer.call(public_key: public_key)
       render_result(result)
     end
+
+    # GET /subscribe - VMess subscription link for V2Ray clients
+    sig { returns(T.anything) }
+    def subscribe
+      result = VmessSubscription.call
+      headers = result.success? ? { "content-type" => "text/plain" } : {}
+      render_result(result, headers: headers)
+    end
   end
 end

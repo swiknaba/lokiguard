@@ -52,7 +52,7 @@ This guide walks you through setting up LokiGuard from scratch.
 
 5. **Verify health**:
    ```bash
-   curl http://localhost:8080/healthz
+   curl http://localhost:8080/api/healthz
    # Should return 204 No Content
    ```
 
