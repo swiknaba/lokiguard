@@ -28,7 +28,7 @@ A dual-WiFi portable Raspberry Pi router that creates secure tunnels through sel
 ### Engineering Priorities
 1. **Stability over cleverness** - simple, reliable code beats clever optimizations
 2. **Safe defaults everywhere** - secure by default, no configuration needed
-3. **One-command recovery** - `docker-compose restart` fixes most issues
+3. **One-command recovery** - `docker compose restart` fixes most issues (:warning: use `docker compose` which is the new syntax)
 4. **Clear observability** - status, logs, and metrics easily accessible
 
 ### Product Priorities

@@ -95,7 +95,7 @@ end
 Recovery from panic mode requires:
 1. Physical access to device
 2. SSH connection (if bastion accessible) or direct console
-3. Manual restart of services: `docker-compose restart`
+3. Manual restart of services: `docker compose restart`
 4. Optional: Review logs before resuming normal operation
 
 ### Dashboard UI

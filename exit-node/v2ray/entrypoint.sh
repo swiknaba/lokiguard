@@ -19,12 +19,14 @@ if [ -z "${V2RAY_UUID}" ]; then
 fi
 echo "UUID: ${V2RAY_UUID}"
 
-# Generate random WebSocket path
-if [ ! -f "${CONFIG_DIR}/ws_path" ]; then
+# WebSocket path: use V2RAY_WS_PATH env var if set, otherwise read from volume or generate
+if [ -n "${V2RAY_WS_PATH}" ]; then
+    WS_PATH="${V2RAY_WS_PATH}"
+elif [ -f "${CONFIG_DIR}/ws_path" ]; then
+    WS_PATH=$(cat "${CONFIG_DIR}/ws_path")
+else
     WS_PATH="/$(head /dev/urandom | tr -dc a-z0-9 | head -c 16)"
     echo "${WS_PATH}" > "${CONFIG_DIR}/ws_path"
-else
-    WS_PATH=$(cat "${CONFIG_DIR}/ws_path")
 fi
 echo "WebSocket Path: ${WS_PATH}"
 

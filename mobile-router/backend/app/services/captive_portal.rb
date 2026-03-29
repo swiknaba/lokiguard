@@ -59,7 +59,7 @@ class CaptivePortal
   sig { void }
   def self.disable_portal_mode
     # Re-enable VPN with current mode
-    current_mode = ENV.fetch("DEFAULT_MODE", "fast")
+    current_mode = ENV.fetch("DEFAULT_MODE", "stealth")
     system("#{SCRIPTS_PATH}/switch-mode.sh", current_mode)
     File.delete(PORTAL_MODE_FILE) if File.exist?(PORTAL_MODE_FILE)
     MobileRouterApi.config.logger.info("Portal mode disabled, VPN enabled")

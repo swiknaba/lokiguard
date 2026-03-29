@@ -76,7 +76,7 @@ services:
       - RACK_ENV=production
       # Exit Nodes
       - EXIT_NODES=${EXIT_NODES:-}
-      - DEFAULT_MODE=${DEFAULT_MODE:-off}
+      - DEFAULT_MODE=${DEFAULT_MODE:-stealth}
       # Network
       - LAN_SUBNET=${LAN_SUBNET:-192.168.4.0/24}
       - LAN_GATEWAY=${LAN_GATEWAY:-192.168.4.1}
@@ -94,7 +94,7 @@ services:
       # Network config file path on host
       - NETWORK_CONFIG_PATH=${NETWORK_CONFIG_PATH:-/boot/firmware/network-config}
       # Logging
-      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_LEVEL=${LOG_LEVEL:-WARN}
       # Remote Desktop (noVNC)
       - NOVNC_PORT=${NOVNC_PORT:-6080}
       - DISPLAY_RESOLUTION=${DISPLAY_RESOLUTION:-1280x720}

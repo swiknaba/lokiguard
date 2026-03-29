@@ -103,13 +103,13 @@ fi
 if [ -f "$LOKIGUARD_DIR/mobile-router/docker-compose.yml" ]; then
     log "Building mobile-router Docker image..."
     cd "$LOKIGUARD_DIR/mobile-router"
-    
+
     # Copy .env if not exists
     if [ ! -f .env ] && [ -f .env.example ]; then
         cp .env.example .env
         warn "Created .env from .env.example. Please edit it with your settings."
     fi
-    
+
     # Build the container
     docker compose build
 
@@ -121,7 +121,7 @@ if [ -f "$LOKIGUARD_DIR/mobile-router/docker-compose.yml" ]; then
         sudo systemctl enable lokiguard.service
         log "Systemd service enabled — containers will start on boot"
     fi
-    
+
     log "To start the mobile-router, run:"
     log "  cd ~/lokiguard/mobile-router && docker compose up -d"
 else

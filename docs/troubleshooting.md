@@ -4,7 +4,7 @@
 
 **When in doubt, restart:**
 ```bash
-docker-compose restart
+docker compose restart
 ```
 
 This solves most issues. LokiGuard is designed for one-command recovery.
@@ -25,13 +25,13 @@ This solves most issues. LokiGuard is designed for one-command recovery.
    lsusb  # Check if adapter appears
    ip link  # Check for wlan1 interface
    ```
-   
+
 2. **hostapd failed to start**
    ```bash
-   docker-compose logs | grep hostapd
+   docker compose logs | grep hostapd
    # Check for "Could not configure driver mode" errors
    ```
-   
+
 3. **Wrong WiFi adapter for AP mode**
    - Not all adapters support AP mode
    - Recommended: RTL8812AU, MT7612U chipsets
@@ -46,8 +46,8 @@ This solves most issues. LokiGuard is designed for one-command recovery.
 
 2. **Container not running**
    ```bash
-   docker-compose ps
-   docker-compose up -d
+   docker compose ps
+   docker compose up -d
    ```
 
 3. **Wrong IP address**
@@ -112,8 +112,8 @@ This solves most issues. LokiGuard is designed for one-command recovery.
 **Causes & Solutions**:
 1. **Container not running**
    ```bash
-   docker-compose ps
-   docker-compose up -d
+   docker compose ps
+   docker compose up -d
    ```
 
 2. **Port not exposed**
@@ -151,7 +151,7 @@ This solves most issues. LokiGuard is designed for one-command recovery.
 **Causes & Solutions**:
 1. **Certificate issues**
    ```bash
-   docker-compose logs v2ray
+   docker compose logs v2ray
    # Check for TLS errors
    ```
 
@@ -171,10 +171,10 @@ This solves most issues. LokiGuard is designed for one-command recovery.
 ### Mobile Router
 ```bash
 # All container logs
-docker-compose logs -f
+docker compose logs -f
 
 # Specific service
-docker-compose logs lokiguard-router
+docker compose logs lokiguard-router
 
 # System metrics
 cat /var/run/lokiguard/metrics.json
@@ -183,12 +183,12 @@ cat /var/run/lokiguard/metrics.json
 ### Exit Node
 ```bash
 # All services
-docker-compose logs -f
+docker compose logs -f
 
 # Individual services
-docker-compose logs wireguard
-docker-compose logs v2ray
-docker-compose logs api
+docker compose logs wireguard
+docker compose logs v2ray
+docker compose logs api
 ```
 
 ---
@@ -198,16 +198,16 @@ docker-compose logs api
 ### Factory Reset (Mobile Router)
 ```bash
 cd /opt/lokiguard
-docker-compose down -v
+docker compose down -v
 rm -rf /var/run/lokiguard/*
-docker-compose up -d
+docker compose up -d
 ```
 
 ### Regenerate VPN Keys
 ```bash
 # On exit node
-docker-compose exec wireguard wg genkey | tee privatekey | wg pubkey > publickey
-docker-compose restart wireguard
+docker compose exec wireguard wg genkey | tee privatekey | wg pubkey > publickey
+docker compose restart wireguard
 
 # Then update mobile router with new public key
 ```
@@ -216,7 +216,7 @@ docker-compose restart wireguard
 
 ## Getting Help
 
-1. Check logs first: `docker-compose logs`
+1. Check logs first: `docker compose logs`
 2. Verify network connectivity
-3. Try restarting: `docker-compose restart`
+3. Try restarting: `docker compose restart`
 4. Check GitHub issues for similar problems

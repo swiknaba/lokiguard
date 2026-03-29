@@ -17,13 +17,13 @@ Provide a simple way to update LokiGuard containers with minimal downtime.
 cd /opt/lokiguard
 
 # Pull latest images
-docker-compose pull
+docker compose pull
 
 # Restart with new images
-docker-compose up -d
+docker compose up -d
 
 # Verify health
-docker-compose ps
+docker compose ps
 curl http://localhost:8080/healthz
 ```
 
@@ -37,10 +37,10 @@ set -e
 echo "Updating LokiGuard..."
 
 # Pull new images
-docker-compose pull
+docker compose pull
 
 # Restart
-docker-compose up -d
+docker compose up -d
 
 # Wait and check health
 sleep 10
