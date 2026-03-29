@@ -166,36 +166,37 @@ Configure a VMess connection with: `host=exit.example.com`, `port=443`, `tls=tru
 
 ## Setting up the Raspberry Pi (Initial Provisioning)
 
-To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
+To provision a fresh SD card for the Raspberry Pi Zero 2 W:
 
-1. **Prepare**:
-    Start by cloning this repository on your macOS machine.
-    Copy `scripts/.env.example` to `scripts/.env` and configure your WiFi credentials and GitHub usernames (for SSH access).
+1. **Flash OS**:
+    Use the official [Raspberry Pi Imager](https://www.raspberrypi.com/software/) to flash **Raspberry Pi OS Lite (64-bit)** onto your SD card. 
+    *Crucial: Use the Imager's advanced options (gear icon) to configure your home WiFi credentials, set the hostname to `lokiguard`, and enable SSH with a default username (e.g., `admin`).*
+
+2. **Boot & Connect**:
+    Insert the SD card into the Pi and power it on. Wait ~2 minutes for the first boot to complete and join your WiFi. Access it via SSH:
 
     ```bash
-    cp scripts/.env.example scripts/.env
-    nano scripts/.env
+    ssh admin@lokiguard.local
+    # or use the Pi's assigned IP address
     ```
 
-2. **Flash & Configure**:
-    Run the setup script. This will prepare the system image, flash it to your SD card, and inject your WiFi/SSH configuration seamlessly.
+3. **Run Setup Script**:
+    Once logged into the Pi, download and run the custom setup script. This script automatically installs Docker, configures the WiFi interfaces (hostapd), establishes the VNC desktop, and pulls the LokiGuard repository.
 
     ```bash
-    ./scripts/setup_sd_card.sh
+    git clone https://github.com/swiknaba/lokiguard.git ~/lokiguard
+    cd ~/lokiguard
+    ./scripts/setup_pi.sh
     ```
 
-    *Follow the prompts carefully. You will need to select your SD card from the list.*
-
-3. **Boot**:
-    Insert the SD card into the Pi and power it on. Wait ~2 minutes for the first boot.
-
-4. **Connect**:
-    The Pi should be on your WiFi network. Access it via SSH (keys are auto-injected):
+4. **Start the Router**:
+    The setup script will guide you through the final steps. Copy the environment variables and start the container:
 
     ```bash
-    ssh root@<PI_IP_ADDRESS>
-    # or potentially
-    ssh root@alpine
+    cd ~/lokiguard/mobile-router
+    cp .env.example .env
+    nano .env # Configure your exit node settings
+    docker compose up -d
     ```
 
 ## Hardware Requirements
@@ -209,11 +210,6 @@ To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
 - High-endurance microSD card (32GB+)
 - Micro USB to USB adapter (for the WiFi stick)
 - Power supply or power bank
-
-### Hardware Identity (MAC Addresses)
-
-- **Raspberry Pi Onboard WiFi (wlan0)**: `88:A2:9E:85:A3:36`
-- **USB WiFi Adapter (wlan1)**: `1C:BF:CE:F4:24:57`
 
 ### Exit Node
 
