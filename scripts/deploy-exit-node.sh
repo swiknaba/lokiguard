@@ -63,7 +63,7 @@ REMOTE_SCRIPT
 # 3. Verify deployment
 log "Verifying deployment..."
 sleep 3
-if curl -s --connect-timeout 5 "https://exit.example.com/healthz" > /dev/null 2>&1; then
+if curl -s --connect-timeout 5 "https://exit.example.com/api/healthz" > /dev/null 2>&1; then
     log "API is healthy!"
 else
     warn "API health check failed - may still be starting"

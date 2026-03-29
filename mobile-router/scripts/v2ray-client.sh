@@ -28,7 +28,7 @@ mkdir -p $(dirname "$V2RAY_CONFIG")
 echo "Fetching exit node info from ${API_URL}..."
 
 fetch_server_info() {
-    curl -s --fail --connect-timeout 5 --max-time 15 "${API_URL}/node-info"
+    curl -s --fail --connect-timeout 5 --max-time 15 "${API_URL}/api/node-info"
 }
 
 SERVER_INFO=""

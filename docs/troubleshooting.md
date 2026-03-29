@@ -62,7 +62,7 @@ This solves most issues. LokiGuard is designed for one-command recovery.
    ```bash
    # From mobile router
    ping exit-node-ip
-   curl http://exit-node-ip:8080/healthz
+   curl http://exit-node-ip:8080/api/healthz
    ```
 
 2. **Upstream internet not working**
@@ -107,7 +107,7 @@ This solves most issues. LokiGuard is designed for one-command recovery.
 
 #### Health check failing
 
-**Symptoms**: `/healthz` returns error or timeout
+**Symptoms**: `/api/healthz` returns error or timeout
 
 **Causes & Solutions**:
 1. **Container not running**
@@ -136,7 +136,7 @@ This solves most issues. LokiGuard is designed for one-command recovery.
 2. **Keys not matching**
    ```bash
    # Check server public key
-   curl http://localhost:8080/public-key
+   curl http://localhost:8080/api/public-key
    # Compare with mobile router config
    ```
 

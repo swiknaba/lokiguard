@@ -167,14 +167,22 @@ If no git tags exist, the version falls back to `unknown-${hash}`.
 ### Testing V2Ray (Desktop Client)
 
 You can test the V2Ray stealth tunnel directly from your laptop using a VMess-compatible client (e.g. ShadowRocket, V2RayXS).
-Import `shadowsocks_config.json` into your client. The two values you need from the server are:
 
-```bash
-# Get current UUID and WebSocket path
-curl -s https://exit.example.com/node-info | python3 -m json.tool
+**Option A: Subscription URL (recommended)**
+
+Add this subscription URL to your client — it auto-updates whenever credentials change:
+
+```
+https://exit.example.com/api/subscribe
 ```
 
-Update `password` (= UUID) and `path` (= WebSocket path) in the config file to match.
+**Manual fallback:** If your client doesn't support subscriptions, fetch the current UUID and WebSocket path:
+
+```bash
+curl -s https://exit.example.com/api/node-info | python3 -m json.tool
+```
+
+Configure a VMess connection with: `host=exit.example.com`, `port=443`, `tls=true`, `network=ws`, and the UUID + path from above.
 
 ## Setting up the Raspberry Pi (Initial Provisioning)
 
