@@ -44,14 +44,8 @@ export GIT_SHA=$GIT_SHA
 mkdir -p /root/apps/lokiguard
 cd /root/apps/lokiguard
 
-echo "[REMOTE] Stopping existing containers..."
-docker compose down || true
-
-echo "[REMOTE] Building images..."
-docker compose build
-
-echo "[REMOTE] Starting services..."
-docker compose up -d
+echo "[REMOTE] Building and Starting services..."
+docker compose up -d --build --remove-orphans
 
 echo "[REMOTE] Waiting for services to start..."
 sleep 5
