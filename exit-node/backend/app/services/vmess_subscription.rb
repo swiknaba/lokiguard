@@ -36,7 +36,19 @@ class VmessSubscription
 
     encoded = Base64.strict_encode64(Oj.dump(vmess_config, mode: :compat))
     vmess_link = "vmess://#{encoded}"
-    subscription_body = Base64.strict_encode64(vmess_link)
+
+    # Generate a "fake" unroutable node to display the version in the client UI
+    version_config = vmess_config.merge({
+      "ps" => "ℹ️ Version: #{Kirei::App.version}",
+      "add" => "127.0.0.1",
+      "port" => "0",
+      "net" => "none",
+    })
+    version_encoded = Base64.strict_encode64(Oj.dump(version_config, mode: :compat))
+    version_link = "vmess://#{version_encoded}"
+
+    payload = [vmess_link, version_link].join("\n")
+    subscription_body = Base64.strict_encode64(payload)
 
     Kirei::Services::Result.new(result: subscription_body)
   end
