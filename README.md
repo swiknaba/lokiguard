@@ -6,16 +6,17 @@ A portable Raspberry Pi-based VPN router that creates secure tunnels through sel
 
 **User Experience**: Connect to hotel/public WiFi, then broadcast a secure WiFi network that tunnels all traffic through your own exit nodes. No VPN apps needed on client devices.
 
+```mermaid
+flowchart LR
+    Clients["📱 Client Devices"] -- "Secure WiFi (wlan1)" --> Router["🛡️ Mobile Router"]
+    Untrusted["🌐 Hotel / Public WiFi"] -. "Internet Access (wlan0)" .-> Router
+    
+    Router == "🔒 Encrypted VPN Tunnel" === ExitNode["☁️ Exit Node"]
+    
+    ExitNode -- "Clean / Anonymized Traffic" --> Internet((Internet))
 ```
-┌─────────────────┐     ┌────────────────────────┐     ┌───────────────┐
-│  Client Devices │     │     Mobile Router      │     │   Exit Node   │
-│ (Phone, Laptop) │ ──▶ │    (Raspberry Pi)      │ ──▶ │ (Home/Cloud)  │ ──▶ Internet
-│                 │WiFi │  lokiguard        │ VPN │               │
-└─────────────────┘     └────────────────────────┘     └───────────────┘
-                              │
-                              ▼
-                        Hotel/Public WiFi
-```
+
+*For more details on the architecture and data flow, including the Cloudflare and Hetzner infrastructure, see the **[System Design Document](DESIGN.md)**.*
 
 ## Features
 
@@ -51,47 +52,23 @@ Tap **Fast** or **Stealth** on the dashboard. The status will show "connecting" 
 
 ### 4. Connecting to a New WiFi (Hotel / Travel)
 
-The Pi connects to the upstream (hotel/public) WiFi via `wlan0`. To switch networks:
+The Pi connects to the upstream (hotel/public) WiFi via `wlan0`. 
+
+**The recommended way to join a new network is via the Web Dashboard:**
 
 1. **Power on the Pi** and connect your phone to the `lokiguard` WiFi
-2. **SSH into the Pi** from your phone (using [Termius](https://termius.com/) or similar):
-   ```bash
-   ssh admin@192.168.4.1
-   ```
-3. **Edit the network config** to add the new WiFi network:
-   ```bash
-   sudo nano /boot/firmware/network-config
-   ```
-4. **Add the hotel network** under `access-points`:
-   ```yaml
-   network:
-     version: 2
-     ethernets:
-       eth0:
-         dhcp4: true
-         dhcp6: true
-         optional: true
-     wifis:
-       wlan0:
-         dhcp4: true
-         regulatory-domain: "DE"
-         optional: true
-         access-points:
-           "Your-Home-WiFi":
-             password: "home-password"
-           "Hotel-WiFi-Name":
-             password: "hotel-password"
-           "Wifi SSID without PW": {}
-   ```
-5. **Reboot the Pi** to apply:
-   ```bash
-   sudo reboot
-   ```
-6. Reconnect to `lokiguard` WiFi and select a VPN mode on the dashboard
+2. Open the dashboard at **<http://lokiguard.local>**
+3. Navigate to the **📶 WiFi** tab.
+4. Select the target network from the scan list, enter the password if required, and click **Connect**.
+5. The router will automatically establish the connection and route traffic through your chosen VPN tunnel.
 
-#### Adding WiFi via NetworkManager (Recommended)
+> ⚠️ **Important**: Modifying network config files or using SSH to connect manually on the Linux system is heavily discouraged. Doing so may break the dashboard's state, interrupt captive portal detection, or cause connectivity conflicts.
 
-The Pi uses **NetworkManager** to manage WiFi connections. You can add networks directly via `nmcli` — this is often easier than editing the config file, and it handles non-ASCII SSIDs (e.g. Korean, Japanese) correctly.
+---
+<details>
+<summary>🛠️ Advanced Fallback: Manual Connection via NetworkManager</summary>
+
+Only use this if the web UI is completely inaccessible.
 
 **Connect by SSID:**
 ```bash
@@ -122,13 +99,16 @@ sudo nmcli connection delete "Hotel-WiFi"
 ```
 
 > **Note:** All connections added via `nmcli` are **permanent** — they are stored in `/etc/NetworkManager/system-connections/` and persist across reboots. The Pi will automatically connect to known networks on startup.
+</details>
 
 ## Quick Start
 
 ### Exit Node (VPS or Home Server)
 
+> ℹ️ **Infrastructure Note**: The core infrastructure for the Hetzner exit node (Traefik, Cloudflare mTLS, SSH Bastion, etc.) is managed separately in the [swiknaba/infrastructure](https://github.com/swiknaba/infrastructure) repository. This repository only manages the dynamic VPN containers (WireGuard/V2Ray) and the backend API that attaches to the core Traefik network.
+
 ```bash
-git clone https://github.com/your-org/lokiguard.git
+git clone https://github.com/swiknaba/lokiguard.git
 cd lokiguard/exit-node
 cp .env.example .env
 # Edit .env with your settings
@@ -138,7 +118,7 @@ docker compose up -d
 ### Mobile Router (Raspberry Pi)
 
 ```bash
-git clone https://github.com/your-org/lokiguard.git
+git clone https://github.com/swiknaba/lokiguard.git
 cd lokiguard/mobile-router
 cp .env.example .env
 # Edit .env with your settings
@@ -225,6 +205,8 @@ To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
 - [Architecture](DESIGN.md) - System design overview
 
 ## Hardware Requirements
+
+> 🛒 **Looking to build this?** Check out the complete **[Hardware Shopping List](shoppinglist.md)** for exact part numbers and recommendations!
 
 ### Mobile Router
 
