@@ -9,6 +9,8 @@ gem "irb" # Required by YARD for Ruby 4.0+
 gem "sorbet"
 gem "spoom"
 gem "tapioca"
+gem "dotenv"
+gem "base64"
 
 gem "logger" # for Ruby 2.5+
 
