@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+<menu id="root-menu" label="LokiGuard">
+  <item label="🌐 Chromium Browser">
+    <action name="Execute">
+      <command>chromium-browser --no-sandbox --start-maximized http://captive.apple.com</command>
+    </action>
+  </item>
+  <separator />
+  <item label="📟 Terminal">
+    <action name="Execute">
+      <command>xterm -fa "Noto Sans Mono" -fs 12</command>
+    </action>
+  </item>
+  <separator />
+  <menu id="system-menu" label="⚙️ System">
+    <item label="WiFi Networks (nmcli)">
+      <action name="Execute">
+        <command>xterm -fa "Noto Sans Mono" -fs 12 -e "nmcli device wifi list; bash"</command>
+      </action>
+    </item>
+    <item label="Docker Logs">
+      <action name="Execute">
+        <command>xterm -fa "Noto Sans Mono" -fs 12 -e "docker logs -f lokiguard-router"</command>
+      </action>
+    </item>
+    <item label="System Info">
+      <action name="Execute">
+        <command>xterm -fa "Noto Sans Mono" -fs 12 -e "htop"</command>
+      </action>
+    </item>
+  </menu>
+  <separator />
+  <item label="🔄 Restart Desktop">
+    <action name="Restart" />
+  </item>
+</menu>
+</openbox_menu>

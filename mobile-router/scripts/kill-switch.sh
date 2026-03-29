@@ -69,9 +69,6 @@ iptables -A LOKIGUARD-INPUT -p tcp --dport 80 -j ACCEPT
 # Allow SSH (TCP/22) for management
 iptables -A LOKIGUARD-INPUT -p tcp --dport 22 -j ACCEPT
 
-# Allow noVNC (TCP/6080) for remote desktop
-iptables -A LOKIGUARD-INPUT -i "$AP_INTERFACE" -p tcp --dport 6080 -j ACCEPT
-
 # Allow Docker bridge traffic (sidecar containers like Postgres)
 # The router runs in network_mode:host; docker-proxy forwards
 # 127.0.0.1:5432 → bridge:5432 via these interfaces.

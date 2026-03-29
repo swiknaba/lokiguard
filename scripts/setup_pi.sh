@@ -84,7 +84,30 @@ EOF
 sudo systemctl reload NetworkManager 2>/dev/null || sudo systemctl restart NetworkManager
 log "wlan1 marked as unmanaged"
 
-# 6. Clone LokiGuard repo (or use existing)
+# 6. Install Remote Desktop (noVNC) for captive portal logins & emergency access
+log "Installing remote desktop stack..."
+sudo apt-get install -y \
+    xvfb \
+    x11vnc \
+    openbox \
+    chromium-browser \
+    xterm \
+    fonts-noto
+
+# Install websockify via pip (not in apt on Raspberry Pi OS)
+sudo apt-get install -y python3-pip
+pip3 install --break-system-packages websockify
+
+# Download noVNC static files
+NOVNC_VERSION=1.6.0
+sudo mkdir -p /usr/share/novnc
+curl -L -o /tmp/novnc.tar.gz \
+    "https://github.com/novnc/noVNC/archive/refs/tags/v${NOVNC_VERSION}.tar.gz"
+sudo tar -xzf /tmp/novnc.tar.gz -C /usr/share/novnc --strip-components=1
+rm /tmp/novnc.tar.gz
+log "Remote desktop packages installed"
+
+# 7. Clone LokiGuard repo (or use existing)
 LOKIGUARD_DIR="$HOME/lokiguard"
 if [ -d "$LOKIGUARD_DIR" ]; then
     log "LokiGuard directory exists, pulling latest..."
@@ -99,7 +122,27 @@ else
     }
 fi
 
-# 6. Build and run (if docker-compose.yml exists)
+# 8. Deploy desktop configs to host
+log "Deploying remote desktop configuration..."
+
+# Copy Openbox config
+sudo mkdir -p /etc/xdg/openbox
+sudo cp "$LOKIGUARD_DIR/mobile-router/config/openbox/menu.xml" /etc/xdg/openbox/menu.xml
+sudo cp "$LOKIGUARD_DIR/mobile-router/config/openbox/autostart" /etc/xdg/openbox/autostart
+sudo chmod +x /etc/xdg/openbox/autostart
+
+# Copy start-desktop.sh to host
+sudo mkdir -p /opt/lokiguard
+sudo cp "$LOKIGUARD_DIR/mobile-router/scripts/start-desktop.sh" /opt/lokiguard/start-desktop.sh
+sudo chmod +x /opt/lokiguard/start-desktop.sh
+
+# Install systemd service for desktop
+sudo cp "$LOKIGUARD_DIR/mobile-router/scripts/lokiguard-desktop.service" /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable lokiguard-desktop.service
+log "Remote desktop installed — available at http://lokiguard.local:6080"
+
+# 9. Build and run (if docker-compose.yml exists)
 if [ -f "$LOKIGUARD_DIR/mobile-router/docker-compose.yml" ]; then
     log "Building mobile-router Docker image..."
     cd "$LOKIGUARD_DIR/mobile-router"
@@ -133,4 +176,6 @@ log ""
 log "Next steps:"
 log "  1. Edit ~/lokiguard/mobile-router/.env with your exit node settings"
 log "  2. Run: cd ~/lokiguard/mobile-router && docker compose up -d"
-log "  3. Access dashboard at: http://$(hostname -I | awk '{print $1}'):8081"
+log "  3. Access dashboard at: http://lokiguard.local"
+log "  4. Access remote desktop at: http://lokiguard.local:6080"
+
