@@ -1,0 +1,15 @@
+[Unit]
+Description=LokiGuard Remote Desktop (noVNC)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/lokiguard/start-desktop.sh
+Restart=always
+RestartSec=5
+Environment=DISPLAY=:1
+Environment=DISPLAY_RESOLUTION=1280x720
+Environment=NOVNC_PORT=6080
+
+[Install]
+WantedBy=multi-user.target

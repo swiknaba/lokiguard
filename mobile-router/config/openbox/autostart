@@ -1,0 +1,11 @@
+#!/bin/bash
+# Openbox autostart — launch Chromium on the virtual desktop
+# Used for captive portal logins and general web browsing
+
+sleep 2
+
+# Launch Chromium pointed at a neutral captive-portal trigger URL
+chromium-browser \
+  --no-sandbox \
+  --start-maximized \
+  "http://captive.apple.com" &

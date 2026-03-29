@@ -9,7 +9,7 @@ ENV BUNDLE_PATH=/usr/local/bundle
 ENV PATH=/usr/local/bundle/bin:$PATH
 WORKDIR /app
 
-# Install runtime dependencies (including network tools and remote desktop)
+# Install runtime dependencies (network tools only — desktop stack runs on the host)
 RUN apk add --no-cache \
     postgresql-dev \
     yaml-dev \
@@ -28,22 +28,7 @@ RUN apk add --no-cache \
     procps \
     gettext \
     dcron \
-    xvfb \
-    x11vnc \
-    openbox \
-    chromium \
-    font-noto \
-    py3-pip \
     && mkdir -p /app/tmp/pids /data /var/run/lokiguard /var/log/lokiguard /opt/lokiguard/scripts
-
-# Install websockify (WebSocket-to-TCP proxy for noVNC) and download noVNC static files
-ARG NOVNC_VERSION=1.6.0
-RUN pip install --break-system-packages websockify \
-    && curl -L -o /tmp/novnc.tar.gz \
-    "https://github.com/novnc/noVNC/archive/refs/tags/v${NOVNC_VERSION}.tar.gz" \
-    && mkdir -p /usr/share/novnc \
-    && tar -xzf /tmp/novnc.tar.gz -C /usr/share/novnc --strip-components=1 \
-    && rm /tmp/novnc.tar.gz
 
 # Install V2Ray
 ARG V2RAY_VERSION=5.12.1
