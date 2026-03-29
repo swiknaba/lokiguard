@@ -1,18 +1,25 @@
-# Exit Node
+# LokiGuard Exit Node
 
-This directory contains the implementation for the Exit Node, which serves as the secure gateway to the internet.
+This directory contains the LokiGuard VPN exit node, deployed to `/root/apps/lokiguard` on the Hetzner server.
 
 ## Contents
-*   **docker-compose.yml**: Orchestrates the 4 main services.
-*   **wireguard/**: Configuration for the WireGuard VPN server.
-*   **v2ray/**: Configuration for the V2Ray (VMess) stealth VPN server.
-*   **bastion-ssh/**: A hardened SSH jump host for emergency access.
-*   **backend/**: Recent Ruby API (Kirei) for health checks and key exchange.
-*   **nginx/**: Reverse proxy for the Backend (HTTPS).
+*   **docker-compose.yml**: Orchestrates the services below.
+*   **wireguard/**: WireGuard VPN server (high-speed UDP tunnel).
+*   **v2ray/**: V2Ray (VMess) stealth VPN server (WebSocket through Cloudflare).
+*   **backend/**: Ruby API (Kirei) for health checks, key exchange, and node info.
+*   **nginx/camouflage/**: Static fake website served as GFW camouflage on the root domain.
+
+## Deployment
+
+```bash
+./scripts/deploy-exit-node.sh
+```
+
+Requires the `core` infrastructure (Traefik + shared Docker network) to be deployed first.
 
 ## Hetzner
 
-we have a server running on "exit.example.com" which is the exit node. 
+Server running on `exit.example.com` (proxied via Cloudflare).
 Link to Hetzner: https://console.hetzner.com/projects/13211590/servers/118239775/overview
 
 => make sure to power off the machine when not using it.

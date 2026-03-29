@@ -49,7 +49,7 @@ services:
 set -e
 
 echo "Starting test environment..."
-docker-compose -f docker-compose.test.yml up -d
+docker compose -f docker-compose.test.yml up -d
 
 echo "Waiting for services..."
 sleep 30
@@ -67,7 +67,7 @@ echo "Test 4: Mobile router status API"
 curl -f http://localhost:8082/api/status && echo "PASS" || echo "FAIL"
 
 echo "Cleaning up..."
-docker-compose -f docker-compose.test.yml down
+docker compose -f docker-compose.test.yml down
 
 echo "Tests completed"
 ```

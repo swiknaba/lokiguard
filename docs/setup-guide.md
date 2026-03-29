@@ -47,7 +47,7 @@ This guide walks you through setting up LokiGuard from scratch.
 
 4. **Start the services**:
    ```bash
-   docker-compose up -d
+   docker compose up -d
    ```
 
 5. **Verify health**:
@@ -89,7 +89,7 @@ This guide walks you through setting up LokiGuard from scratch.
    ```bash
    # Format SD card as FAT32
    sudo mkfs.vfat -F 32 /dev/sdX1
-   
+
    # Mount and extract
    sudo mount /dev/sdX1 /mnt
    sudo tar -xzf alpine-rpi-3.19.0-aarch64.tar.gz -C /mnt
@@ -123,7 +123,7 @@ This guide walks you through setting up LokiGuard from scratch.
 
 3. **Start the router**:
    ```bash
-   docker-compose up -d
+   docker compose up -d
    ```
 
 4. **Connect to the WiFi**:

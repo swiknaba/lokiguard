@@ -107,7 +107,7 @@ COPY frontend/ /frontend/
 # Expose dashboard port
 EXPOSE 80
 
-# Health check (overridden by docker-compose)
+# Health check (overridden by docker compose)
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=60s \
     CMD curl -f http://localhost/healthz || exit 1
 

@@ -17,7 +17,7 @@ class Reconnect
     current_mode = if File.exist?(CURRENT_MODE_FILE)
                      File.read(CURRENT_MODE_FILE).strip
                    else
-                     ENV.fetch("DEFAULT_MODE", "fast")
+                     ENV.fetch("DEFAULT_MODE", "stealth")
                    end
 
     # Execute reconnect ASYNCHRONOUSLY to avoid blocking the API

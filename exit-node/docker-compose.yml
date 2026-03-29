@@ -1,9 +1,11 @@
 # LokiGuard Exit Node
-# Provides VPN servers (WireGuard + V2Ray), SSH bastion, and API
+# Provides VPN servers (WireGuard + V2Ray), and API
 
 networks:
   lokiguard:
     driver: bridge
+  web-proxy:
+    external: true
 
 volumes:
   wireguard-data:
@@ -12,36 +14,30 @@ volumes:
 
 services:
   # =============================================================================
-  # Nginx Reverse Proxy
-  # TLS termination, V2Ray WebSocket proxy, and GFW camouflage
-  # Port: 443/TCP (HTTPS), 80/TCP (redirect to HTTPS)
+  # Camouflage (Fake Website)
+  # Serves a plausible static HTML site on the root domain as GFW camouflage
   # =============================================================================
-  nginx:
-    build:
-      context: ./nginx
-      dockerfile: Dockerfile
-    image: lokiguard/exit-node-nginx:${GIT_SHA:-latest}
-    container_name: lokiguard-nginx
+  camouflage:
+    image: nginx:alpine
+    container_name: lokiguard-camouflage
     restart: always
-    environment:
-      - SERVER_NAME=${NODE_IP:-exit.example.com}
-      - V2RAY_WS_PATH=${V2RAY_WS_PATH:-/ws}
-      - V2RAY_INTERNAL_PORT=${V2RAY_INTERNAL_PORT:-10443}
     volumes:
-      - v2ray-data:/v2ray-data:ro
-    ports:
-      - "80:80"
-      - "443:443"
+      - ./nginx/camouflage:/usr/share/nginx/html:ro
     networks:
-      - lokiguard
-    depends_on:
-      - v2ray
-      - api
+      - web-proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.loki-camouflage.rule=Host(`${NODE_IP:-exit.example.com}`)"
+      - "traefik.http.routers.loki-camouflage.entrypoints=websecure"
+      - "traefik.http.routers.loki-camouflage.tls=true"
+      - "traefik.http.services.loki-camouflage.loadbalancer.server.port=80"
+      # Lowest priority acts as a catch-all for any unhandled paths
+      - "traefik.http.routers.loki-camouflage.priority=1"
 
   # =============================================================================
   # WireGuard VPN Server
   # High-speed, low-latency Layer 3 VPN
-  # Port: 51820/UDP
+  # Port: 51820/UDP (Bypasses proxy)
   # =============================================================================
   wireguard:
     build:
@@ -74,8 +70,7 @@ services:
 
   # =============================================================================
   # V2Ray Stealth VPN Server (Internal)
-  # VMess over WebSocket — TLS is terminated by nginx
-  # No ports exposed to host (nginx proxies to this container)
+  # VMess over WebSocket
   # =============================================================================
   v2ray:
     build:
@@ -87,10 +82,18 @@ services:
     environment:
       - V2RAY_INTERNAL_PORT=${V2RAY_INTERNAL_PORT:-10443}
       - V2RAY_UUID=${V2RAY_UUID:-}
+      - V2RAY_WS_PATH=${V2RAY_WS_PATH:-}
     volumes:
       - v2ray-data:/data
     networks:
       - lokiguard
+      - web-proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.loki-v2ray.rule=Host(`${NODE_IP:-exit.example.com}`) && PathPrefix(`${V2RAY_WS_PATH:-/ws}`)"
+      - "traefik.http.routers.loki-v2ray.entrypoints=websecure"
+      - "traefik.http.routers.loki-v2ray.tls=true"
+      - "traefik.http.services.loki-v2ray.loadbalancer.server.port=${V2RAY_INTERNAL_PORT:-10443}"
     healthcheck:
       test: ["CMD", "pgrep", "v2ray"]
       interval: 30s
@@ -98,35 +101,8 @@ services:
       retries: 3
 
   # =============================================================================
-  # SSH Bastion / Jump Host
-  # Hardened SSH server for emergency access
-  # Port: 2222/TCP (non-default for security)
-  # =============================================================================
-  bastion:
-    build:
-      context: ./bastion-ssh
-      dockerfile: Dockerfile
-    image: lokiguard/exit-node-bastion:${GIT_SHA:-latest}
-    container_name: lokiguard-bastion
-    restart: always
-    environment:
-      - SSH_PORT=${SSH_PORT:-2222}
-    volumes:
-      - ./bastion-ssh/authorized_keys:/home/lokiguard/.ssh/authorized_keys
-    ports:
-      - "${SSH_PORT:-2222}:2222/tcp"
-    networks:
-      - lokiguard
-    healthcheck:
-      test: ["CMD", "pgrep", "sshd"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
-  # =============================================================================
   # API Controller
   # Ruby API for health checks, key exchange, and node info
-  # Port: 8080 (internal + external for mobile router bootstrap)
   # =============================================================================
   api:
     build:
@@ -141,8 +117,8 @@ services:
       - RACK_ENV=production
       - NODE_NAME=${NODE_NAME:-exit-node}
       - NODE_LOCATION=${NODE_LOCATION:-DE}
-      - NODE_IP=${NODE_IP:-}
-      - WIREGUARD_IP=${WIREGUARD_IP:-}
+      - NODE_IP=${NODE_IP:-exit.example.com}
+      - WIREGUARD_IP=${WIREGUARD_IP:-wireguard.example.com}
       - WIREGUARD_PORT=${WIREGUARD_PORT:-51820}
       - API_PORT=${API_PORT:-8080}
       - PORT=${API_PORT:-8080}
@@ -151,10 +127,15 @@ services:
       - wireguard-data:/wireguard:ro
       - v2ray-data:/v2ray:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    ports:
-      - "${API_PORT:-8080}:8080"
     networks:
       - lokiguard
+      - web-proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.loki-api.rule=Host(`${NODE_IP:-exit.example.com}`) && (PathPrefix(`/healthz`) || PathPrefix(`/node-info`) || PathPrefix(`/public-key`) || PathPrefix(`/register-peer`))"
+      - "traefik.http.routers.loki-api.entrypoints=websecure"
+      - "traefik.http.routers.loki-api.tls=true"
+      - "traefik.http.services.loki-api.loadbalancer.server.port=${API_PORT:-8080}"
     depends_on:
       - wireguard
     healthcheck:
