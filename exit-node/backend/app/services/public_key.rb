@@ -5,9 +5,8 @@ class PublicKey
   extend T::Sig
 
   WIREGUARD_DATA_PATH = T.let("/wireguard", String)
-  ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
 
-  sig { returns(ResultType) }
+  sig { returns(Kirei::Services::Result[T::Hash[Symbol, T.untyped]]) }
   def self.call
     public_key_path = File.join(WIREGUARD_DATA_PATH, "publickey")
 
@@ -23,7 +22,7 @@ class PublicKey
 
     endpoint = node_ip.empty? ? nil : "#{node_ip}:#{wireguard_port}"
 
-    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(
+    Kirei::Services::Result.new(
       result: {
         public_key: public_key,
         endpoint: endpoint,
@@ -34,9 +33,9 @@ class PublicKey
     error_result("Failed to read public key")
   end
 
-  sig { params(message: String).returns(ResultType) }
+  sig { params(message: String).returns(Kirei::Services::Result[T::Hash[Symbol, T.untyped]]) }
   def self.error_result(message)
     error = Kirei::Errors::JsonApiError.new(code: "public_key_error", detail: message, source: nil)
-    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(errors: [error])
+    Kirei::Services::Result.new(errors: [error])
   end
 end

@@ -12,9 +12,7 @@ class RegisterPeer
   WIREGUARD_SUBNET = T.let("10.66.66", String)
   PEERS_FILE = T.let("/data/peers.txt", String)
 
-  ResultType = T.type_alias { Kirei::Services::Result[T::Hash[Symbol, T.untyped]] }
-
-  sig { params(public_key: T.nilable(String)).returns(ResultType) }
+  sig { params(public_key: T.nilable(String)).returns(Kirei::Services::Result[T::Hash[Symbol, T.untyped]]) }
   def self.call(public_key:)
     return error("Public key is required") if public_key.nil? || public_key.strip.empty?
 
@@ -53,7 +51,7 @@ class RegisterPeer
     save_peer(public_key.strip, assigned_ip) if status == "registered"
 
     ExitNodeApi.config.logger.info("Peer #{public_key[0..8]}... now active -> #{assigned_ip}")
-    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(
+    Kirei::Services::Result.new(
       result: { assigned_ip: assigned_ip, status: status }
     )
   rescue StandardError => e
@@ -141,9 +139,9 @@ class RegisterPeer
     response
   end
 
-  sig { params(message: String).returns(ResultType) }
+  sig { params(message: String).returns(Kirei::Services::Result[T::Hash[Symbol, T.untyped]]) }
   private_class_method def self.error(message)
-    Kirei::Services::Result[T::Hash[Symbol, T.untyped]].new(
+    Kirei::Services::Result.new(
       errors: [Kirei::Errors::JsonApiError.new(code: "registration_failed", detail: message)]
     )
   end
