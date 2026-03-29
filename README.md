@@ -10,9 +10,9 @@ A portable Raspberry Pi-based VPN router that creates secure tunnels through sel
 flowchart LR
     Clients["📱 Client Devices"] -- "Secure WiFi (wlan1)" --> Router["🛡️ Mobile Router"]
     Untrusted["🌐 Hotel / Public WiFi"] -. "Internet Access (wlan0)" .-> Router
-    
+
     Router == "🔒 Encrypted VPN Tunnel" === ExitNode["☁️ Exit Node"]
-    
+
     ExitNode -- "Clean / Anonymized Traffic" --> Internet((Internet))
 ```
 
@@ -52,7 +52,7 @@ Tap **Fast** or **Stealth** on the dashboard. The status will show "connecting" 
 
 ### 4. Connecting to a New WiFi (Hotel / Travel)
 
-The Pi connects to the upstream (hotel/public) WiFi via `wlan0`. 
+The Pi connects to the upstream (hotel/public) WiFi via `wlan0`.
 
 **The recommended way to join a new network is via the Web Dashboard:**
 
@@ -198,12 +198,6 @@ To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
     ssh root@alpine
     ```
 
-## Documentation
-
-- [Setup Guide](docs/setup-guide.md) - Complete installation instructions
-- [Troubleshooting](docs/troubleshooting.md) - Common issues and solutions
-- [Architecture](DESIGN.md) - System design overview
-
 ## Hardware Requirements
 
 > 🛒 **Looking to build this?** Check out the complete **[Hardware Shopping List](shoppinglist.md)** for exact part numbers and recommendations!
@@ -248,7 +242,6 @@ lokiguard/
 │   ├── frontend/        # Web dashboard UI
 │   ├── config/          # Network configs
 │   └── scripts/         # Startup scripts
-└── docs/                # Documentation
 ```
 
 ## License
