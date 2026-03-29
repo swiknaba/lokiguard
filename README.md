@@ -178,7 +178,7 @@ To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
     ```
 
 2. **Flash & Configure**:
-    Run the setup script. This will download Alpine Linux, flash it to your SD card, and inject your WiFi/SSH configuration seamlessly.
+    Run the setup script. This will prepare the system image, flash it to your SD card, and inject your WiFi/SSH configuration seamlessly.
 
     ```bash
     ./scripts/setup_sd_card.sh
@@ -210,9 +210,10 @@ To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
 
 ### Mobile Router
 
-- Raspberry Pi 4 (4GB RAM recommended) or Pi 5
+- Raspberry Pi Zero 2 W (or Raspberry Pi 4/5 if preferred)
 - USB WiFi adapter with AP mode support
 - High-endurance microSD card (32GB+)
+- Micro USB to USB adapter (for the WiFi stick)
 - Power supply or power bank
 
 ### Hardware Identity (MAC Addresses)
@@ -228,7 +229,7 @@ To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
 
 ## Technology Stack
 
-- **OS**: Alpine Linux
+- **OS**: Raspberry Pi OS (Lite recommended)
 - **Orchestration**: Docker Compose
 - **Backend**: Ruby with [Kirei Framework](https://github.com/swiknaba/kirei)
 - **Frontend**: Plain HTML/JavaScript
@@ -238,12 +239,10 @@ To provision a fresh SD card for the Raspberry Pi Zero 2 W using your Mac:
 
 ```
 lokiguard/
-├── exit-node/           # Exit node implementation
+├── exit-node/           # Exit node implementation (launched via Docker Compose)
 │   ├── backend/         # Ruby API (Kirei)
 │   ├── wireguard/       # WireGuard VPN server
-│   ├── v2ray/           # V2Ray stealth server
-│   ├── bastion-ssh/     # SSH jump host
-│   └── nginx/           # Reverse proxy
+│   └── v2ray/           # V2Ray stealth server
 ├── mobile-router/       # Mobile router implementation
 │   ├── backend/         # Ruby API (Kirei)
 │   ├── frontend/        # Web dashboard UI

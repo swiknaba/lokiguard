@@ -74,3 +74,43 @@ flowchart TD
 
 *   **Mobile Router**: The deployable unit for the user. It handles the "hostile" environment functionality (captive portals, WiFi scanning) and tunnel establishment.
 *   **Hetzner Exit Node**: The stable, cloud-based anchor point. Managed outside this repo, it provides clean IP routing through Traefik, V2Ray, and WireGuard.
+
+## Captive Portal Flow
+
+One of the most complex challenges for a travel router is handling Hotel or Airport WiFi networks that require you to click "Accept" on a web page before granting internet access. LokiGuard handles this gracefully:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    
+    participant User as 📱 User Device
+    participant UI as 🖥️ LokiGuard Dashboard
+    participant Pi as 🛡️ LokiGuard Router
+    participant Hotel as 🏨 Hotel WiFi
+    participant WAN as 🌐 Internet
+    
+    User->>UI: Connects to 'lokiguard' SSID
+    UI->>Pi: Select Hotel WiFi & Enter Password
+    Pi->>Hotel: Connects via wlan0
+    
+    Note over Pi,Hotel: Router checks for internet connectivity
+    Pi->>WAN: HTTP GET (Captive Portal Check)
+    WAN-->>Pi: HTTP 302 Redirect (Portal Detected)
+    
+    Pi->>Pi: Trigger 'Portal Mode'<br>(Bypass VPN, route direct)
+    Pi-->>UI: Display Alert: "Hotel Login Required"
+    
+    User->>Hotel: Opens new tab, accesses Hotel Portal
+    User->>Hotel: Accepts Terms / Pays for WiFi
+    Hotel-->>User: Internet Access Granted
+    
+    User->>UI: Clicks "I've completed login"
+    UI->>Pi: Trigger Re-check
+    
+    Pi->>WAN: HTTP GET
+    WAN-->>Pi: HTTP 204 No Content (Success)
+    
+    Pi->>Pi: Establish VPN Tunnel<br>(WireGuard or V2Ray)
+    Pi-->>UI: Dashboard Status: "🔒 Connected"
+    Note over User,WAN: All subsequent traffic is securely tunneled!
+```
