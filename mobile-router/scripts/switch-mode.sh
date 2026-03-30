@@ -30,28 +30,25 @@ if [ -z "$EXIT_NODE_URL" ]; then
 fi
 
 if [ -n "$EXIT_NODE_URL" ]; then
-    # Extract hostname from host:port
+    # Extract hostname and optional port from host[:port] format
     HOSTNAME=$(echo "$EXIT_NODE_URL" | cut -d':' -f1)
-    PORT=$(echo "$EXIT_NODE_URL" | cut -d':' -f2)
+    PORT=$(echo "$EXIT_NODE_URL" | cut -s -d':' -f2)
+    # Default to 443 when no port is specified (Traefik serves HTTPS on 443)
+    if [ -z "$PORT" ]; then
+        PORT="443"
+    fi
     
-    # Resolve DNS now while network is open (prefer IPv6, fallback to IPv4)
-    echo "Pre-resolving DNS for ${HOSTNAME}..."
-    RESOLVED_IPV6=$(getent hosts "$HOSTNAME" 2>/dev/null | awk '{print $1}' | grep ':' | head -1)
-    if [ -n "$RESOLVED_IPV6" ]; then
-        RESOLVED_IP="$RESOLVED_IPV6"
-        echo "  Resolved ${HOSTNAME} -> IPv6: ${RESOLVED_IP}"
-        echo "${RESOLVED_IP}:${PORT}" > "$RESOLVED_IP_FILE"
-        export EXIT_NODE_API_URL="${RESOLVED_IP}:${PORT}"
+    # Resolve DNS now while network is open (force IPv4 to avoid broken IPv6 routes on sketchy hotel WiFi)
+    echo "Pre-resolving DNS for ${HOSTNAME} (IPv4 only)..."
+    RESOLVED_IP=$(getent hosts "$HOSTNAME" 2>/dev/null | awk '{print $1}' | grep '\.' | head -1)
+    if [ -n "$RESOLVED_IP" ]; then
+        echo "  Resolved ${HOSTNAME} -> IPv4: ${RESOLVED_IP}"
+        echo "${RESOLVED_IP}" > "$RESOLVED_IP_FILE"
+        export EXIT_NODE_API_URL="https://${HOSTNAME}:${PORT}"
     else
-        RESOLVED_IP=$(getent hosts "$HOSTNAME" 2>/dev/null | awk '{print $1}' | grep '\.' | head -1)
-        if [ -n "$RESOLVED_IP" ]; then
-            echo "  Resolved ${HOSTNAME} -> IPv4: ${RESOLVED_IP}"
-            echo "${RESOLVED_IP}:${PORT}" > "$RESOLVED_IP_FILE"
-            export EXIT_NODE_API_URL="${RESOLVED_IP}:${PORT}"
-        else
-            echo "  Warning: Could not resolve ${HOSTNAME}, will try with hostname"
-            export EXIT_NODE_API_URL="${EXIT_NODE_URL}"
-        fi
+        echo "  Warning: Could not resolve ${HOSTNAME}, will try with hostname"
+        export EXIT_NODE_API_URL="https://${HOSTNAME}:${PORT}"
+        rm -f "$RESOLVED_IP_FILE"
     fi
 fi
 
@@ -75,27 +72,30 @@ fi
 # 2. Helper to manage Bootstrap Traffic (DNS + API)
 setup_bootstrap() {
     echo "Setting up bootstrap chain..."
-    iptables -N BOOTSTRAP 2>/dev/null || iptables -F BOOTSTRAP
-    iptables -A OUTPUT -j BOOTSTRAP
-    
-    # Allow DNS (to resolve API URL)
-    iptables -A BOOTSTRAP -p udp --dport 53 -j ACCEPT
-    iptables -A BOOTSTRAP -p tcp --dport 53 -j ACCEPT
-    
-    # Allow HTTP/HTTPS (to contact API)
-    iptables -A BOOTSTRAP -p tcp --dport 80 -j ACCEPT
-    iptables -A BOOTSTRAP -p tcp --dport 443 -j ACCEPT
-    
-    # Allow NTP
-    iptables -A BOOTSTRAP -p udp --dport 123 -j ACCEPT
+    for ipt in iptables ip6tables; do
+        $ipt -N BOOTSTRAP 2>/dev/null || $ipt -F BOOTSTRAP 2>/dev/null || true
+        $ipt -A OUTPUT -j BOOTSTRAP 2>/dev/null || true
+        
+        # Allow DNS (to resolve API URL)
+        $ipt -A BOOTSTRAP -p udp --dport 53 -j ACCEPT 2>/dev/null || true
+        $ipt -A BOOTSTRAP -p tcp --dport 53 -j ACCEPT 2>/dev/null || true
+        
+        # Allow HTTP/HTTPS (to contact API)
+        $ipt -A BOOTSTRAP -p tcp --dport 80 -j ACCEPT 2>/dev/null || true
+        $ipt -A BOOTSTRAP -p tcp --dport 443 -j ACCEPT 2>/dev/null || true
+        
+        # Allow NTP
+        $ipt -A BOOTSTRAP -p udp --dport 123 -j ACCEPT 2>/dev/null || true
+    done
 }
 
 cleanup_bootstrap() {
     echo "Cleaning up bootstrap rules..."
-    # We remove the jump to BOOTSTRAP, effectively disabling it
-    iptables -D OUTPUT -j BOOTSTRAP || true
-    iptables -F BOOTSTRAP
-    iptables -X BOOTSTRAP
+    for ipt in iptables ip6tables; do
+        $ipt -D OUTPUT -j BOOTSTRAP 2>/dev/null || true
+        $ipt -F BOOTSTRAP 2>/dev/null || true
+        $ipt -X BOOTSTRAP 2>/dev/null || true
+    done
 }
 
 # 3. Mode Specific Logic
@@ -204,9 +204,16 @@ case $MODE in
         iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 53 -j ACCEPT
         
         # Allow ICMP ping to the physical API Node IP for diagnostics
-        REAL_IP=$(cat "$RESOLVED_IP_FILE" | cut -d: -f1)
-        if [ -n "$REAL_IP" ]; then
-            iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p icmp -d "$REAL_IP" -j ACCEPT
+        if [ -f "$RESOLVED_IP_FILE" ]; then
+            REAL_IP=$(cat "$RESOLVED_IP_FILE")
+            if [ -n "$REAL_IP" ]; then
+                # Support IPv6 locally
+                if echo "$REAL_IP" | grep -q ':'; then
+                    ip6tables -A OUTPUT -o "$UPLINK_INTERFACE" -p icmpv6 -d "$REAL_IP" -j ACCEPT 2>/dev/null || true
+                else
+                    iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p icmp -d "$REAL_IP" -j ACCEPT
+                fi
+            fi
         fi
 
         # Transparent redirect: intercept TCP from LAN clients, but EXCLUDE

@@ -4,14 +4,29 @@ set -e
 # Configuration
 V2RAY_CONFIG="/etc/lokiguard/v2ray/config.json"
 V2RAY_TEMPLATE="/etc/lokiguard/config/v2ray/client.json.template"
-CURRENT_NODE_FILE="/var/run/lokiguard/current-node-url"
-
-# Default to environment variable, override from file if exists
+# Use the carefully constructed URL from switch-mode.sh
 API_URL="${EXIT_NODE_API_URL}"
-if [ -f "$CURRENT_NODE_FILE" ]; then
-    FILE_URL=$(cat "$CURRENT_NODE_FILE")
-    if [ -n "$FILE_URL" ]; then
-        API_URL="$FILE_URL"
+
+CURL_RESOLVE=""
+if [ -f "/var/run/lokiguard/resolved-ip" ]; then
+    RESOLVED_IP=$(cat "/var/run/lokiguard/resolved-ip")
+    if [ -n "$RESOLVED_IP" ]; then
+        # Parse hostname and port from API_URL (e.g., https://exit.example.com:443)
+        # Using bash parameter expansion or simple sed/cut
+        HOST_PORT=$(echo "$API_URL" | sed -E 's|^https?://||' | cut -d/ -f1)
+        HOSTNAME=$(echo "$HOST_PORT" | cut -d: -f1)
+        PORT=$(echo "$HOST_PORT" | cut -s -d: -f2)
+        if [ -z "$PORT" ]; then
+            if echo "$API_URL" | grep -q "^https://"; then
+                PORT="443"
+            else
+                PORT="80"
+            fi
+        fi
+        
+        if [ -n "$HOSTNAME" ]; then
+            CURL_RESOLVE="--resolve ${HOSTNAME}:${PORT}:${RESOLVED_IP}"
+        fi
     fi
 fi
 
@@ -28,7 +43,7 @@ mkdir -p $(dirname "$V2RAY_CONFIG")
 echo "Fetching exit node info from ${API_URL}..."
 
 fetch_server_info() {
-    curl -s --fail --connect-timeout 5 --max-time 15 "${API_URL}/api/node-info"
+    curl -s --fail --connect-timeout 5 --max-time 15 $CURL_RESOLVE "${API_URL}/api/node-info"
 }
 
 SERVER_INFO=""
@@ -52,21 +67,15 @@ export TLS_PORT=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.
 export UDP_PORT=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read).fetch("mkcp_port") rescue "8443"')
 export EXIT_NODE_IP=$(echo "$SERVER_INFO" | ruby -r json -e 'puts JSON.parse($stdin.read).fetch("ip") rescue "'$WIREGUARD_SERVER_IP'"')
 
-# Resolve the V2Ray domain to an IP now (while DNS is still open via bootstrap)
-# Prefer IPv6 to utilize higher speed / less congested backbones.
-RESOLVED_IPV6=$(getent hosts "$EXIT_NODE_IP" 2>/dev/null | awk '{print $1}' | grep ':' | head -1)
-if [ -n "$RESOLVED_IPV6" ]; then
-    echo "Resolved V2Ray endpoint: ${EXIT_NODE_IP} -> IPv6: ${RESOLVED_IPV6}"
-    export EXIT_NODE_RESOLVED_IP="$RESOLVED_IPV6"
+# Resolve the V2Ray domain to an IPv4 address now (while DNS is still open via bootstrap).
+# Hotel/captive-portal WiFi rarely has working IPv6 routes, so we force IPv4.
+RESOLVED_IPV4=$(getent hosts "$EXIT_NODE_IP" 2>/dev/null | awk '{print $1}' | grep '\.' | head -1)
+if [ -n "$RESOLVED_IPV4" ] && [ "$RESOLVED_IPV4" != "$EXIT_NODE_IP" ]; then
+    echo "Resolved V2Ray endpoint: ${EXIT_NODE_IP} -> IPv4: ${RESOLVED_IPV4}"
+    export EXIT_NODE_RESOLVED_IP="$RESOLVED_IPV4"
 else
-    RESOLVED_IPV4=$(getent hosts "$EXIT_NODE_IP" 2>/dev/null | awk '{print $1}' | grep '\.' | head -1)
-    if [ -n "$RESOLVED_IPV4" ] && [ "$RESOLVED_IPV4" != "$EXIT_NODE_IP" ]; then
-        echo "Resolved V2Ray endpoint: ${EXIT_NODE_IP} -> IPv4: ${RESOLVED_IPV4}"
-        export EXIT_NODE_RESOLVED_IP="$RESOLVED_IPV4"
-    else
-        # EXIT_NODE_IP is already an IP address, or resolution failed
-        export EXIT_NODE_RESOLVED_IP="$EXIT_NODE_IP"
-    fi
+    # EXIT_NODE_IP is already an IP address, or resolution failed
+    export EXIT_NODE_RESOLVED_IP="$EXIT_NODE_IP"
 fi
 
 if [ -z "$V2RAY_UUID" ]; then
