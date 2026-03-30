@@ -119,8 +119,7 @@ class Speedtest
   sig { returns(T::Hash[String, T.untyped]) }
   private_class_method def self.run_latency
     exit_node_raw = File.exist?(EXIT_NODE_IP_FILE) ? File.read(EXIT_NODE_IP_FILE).strip : "9.9.9.9"
-    exit_node = exit_node_raw.split(":").first
-    exit_node = "9.9.9.9" if exit_node.nil? || exit_node.empty?
+    exit_node = exit_node_raw.empty? ? "9.9.9.9" : exit_node_raw
     cmd = "ping -c 5 -W 3 #{exit_node} 2>&1"
     output = `#{cmd}`
 

@@ -9,7 +9,6 @@ set -e
 #
 # Usage:
 #   ./scripts/deploy-mobile-router.sh               # full deploy (image + config + restart)
-#   ./scripts/deploy-mobile-router.sh --config-only  # sync config/scripts + restart (no image)
 #
 # Set PI_HOST to override the default IP:
 #   PI_HOST=172.20.10.5 ./scripts/deploy-mobile-router.sh
@@ -21,13 +20,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 IMAGE_NAME="lokiguard-mobile-router"
 IMAGE_TAR="$SCRIPT_DIR/build/image.tar"
 
-# ── Flags ────────────────────────────────────────────────────────────────────
-CONFIG_ONLY=false
-for arg in "$@"; do
-    if [ "$arg" = "--config-only" ]; then
-        CONFIG_ONLY=true
-    fi
-done
+
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 RED='\033[0;31m'
@@ -52,8 +45,7 @@ remote() { ssh $SSH_OPTS "$PI_USER@$PI_HOST" "$@"; }
 # Step 1: Validate local image exists and confirm version with user
 # ═════════════════════════════════════════════════════════════════════════════
 
-if [ "$CONFIG_ONLY" = false ]; then
-    if [ ! -f "$IMAGE_TAR" ]; then
+if [ ! -f "$IMAGE_TAR" ]; then
         err "No image found at $IMAGE_TAR"
         err "Build first: ./scripts/build-mobile-router.sh"
         exit 1
@@ -80,7 +72,7 @@ if [ "$CONFIG_ONLY" = false ]; then
         warn "Deploy aborted by user."
         exit 0
     fi
-fi
+
 
 # ═════════════════════════════════════════════════════════════════════════════
 # Step 2: Validate remote host (SSH connectivity + Docker installed)
@@ -108,10 +100,8 @@ log "Docker OK."
 # ═════════════════════════════════════════════════════════════════════════════
 
 # 3a. Transfer image tarball
-if [ "$CONFIG_ONLY" = false ]; then
-    log "Transferring image ($IMAGE_SIZE)..."
-    scp $SSH_OPTS "$IMAGE_TAR" "$PI_USER@$PI_HOST:~/lokiguard-image.tar"
-fi
+log "Transferring image ($IMAGE_SIZE)..."
+scp $SSH_OPTS "$IMAGE_TAR" "$PI_USER@$PI_HOST:~/lokiguard-image.tar"
 
 # 3b. Sync configuration, scripts, and application code
 log "Syncing project files..."
@@ -134,8 +124,7 @@ remote "chmod +x ~/lokiguard/mobile-router/scripts/*.sh"
 # Step 4: Validate transfer integrity
 # ═════════════════════════════════════════════════════════════════════════════
 
-if [ "$CONFIG_ONLY" = false ]; then
-    log "Validating image transfer..."
+log "Validating image transfer..."
 
     LOCAL_SIZE=$(stat -f%z "$IMAGE_TAR")
     REMOTE_SIZE=$(remote "stat -c%s ~/lokiguard-image.tar")
@@ -147,7 +136,7 @@ if [ "$CONFIG_ONLY" = false ]; then
         exit 1
     fi
     log "Image transfer verified: ${LOCAL_SIZE} bytes."
-fi
+
 
 # ═════════════════════════════════════════════════════════════════════════════
 # Step 5: Load image and restart container (detached — survives SSH disconnect)

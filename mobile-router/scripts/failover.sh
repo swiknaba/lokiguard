@@ -54,7 +54,6 @@ fi
 
 # Otherwise, use saved mode or fallback to DEFAULT_MODE
 MODE=$(cat "${CURRENT_MODE_FILE}" 2>/dev/null || echo "${DEFAULT_MODE:-fast}")
-export EXIT_NODE_API_URL="${NEXT_NODE_URL}"
 
 # We invoke switch-mode.sh. 
 # NOTE: switch-mode.sh needs to pick up the new URL.

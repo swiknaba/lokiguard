@@ -23,7 +23,7 @@
       },
       "streamSettings": {
         "sockopt": {
-          "tproxy": "tproxy"
+          "tproxy": "redirect"
         }
       },
       "sniffing": {

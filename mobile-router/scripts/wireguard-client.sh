@@ -5,14 +5,28 @@ set -e
 WG_CONFIG="/etc/wireguard/wg0.conf"
 WG_TEMPLATE="/etc/wireguard/wg-fast.conf.template"
 KEY_DIR="/data/wireguard"
-CURRENT_NODE_FILE="/var/run/lokiguard/current-node-url"
-
-# Default to environment variable, override from file if exists
+# Use the carefully constructed URL from switch-mode.sh
 API_URL="${EXIT_NODE_API_URL}"
-if [ -f "$CURRENT_NODE_FILE" ]; then
-    FILE_URL=$(cat "$CURRENT_NODE_FILE")
-    if [ -n "$FILE_URL" ]; then
-        API_URL="$FILE_URL"
+
+CURL_RESOLVE=""
+if [ -f "/var/run/lokiguard/resolved-ip" ]; then
+    RESOLVED_IP=$(cat "/var/run/lokiguard/resolved-ip")
+    if [ -n "$RESOLVED_IP" ]; then
+        # Parse hostname and port from API_URL (e.g., https://exit.example.com:443)
+        HOST_PORT=$(echo "$API_URL" | sed -E 's|^https?://||' | cut -d/ -f1)
+        HOSTNAME=$(echo "$HOST_PORT" | cut -d: -f1)
+        PORT=$(echo "$HOST_PORT" | cut -s -d: -f2)
+        if [ -z "$PORT" ]; then
+            if echo "$API_URL" | grep -q "^https://"; then
+                PORT="443"
+            else
+                PORT="80"
+            fi
+        fi
+        
+        if [ -n "$HOSTNAME" ]; then
+            CURL_RESOLVE="--resolve ${HOSTNAME}:${PORT}:${RESOLVED_IP}"
+        fi
     fi
 fi
 
@@ -38,7 +52,7 @@ echo "Client Public Key: ${CLIENT_PUBLIC_KEY}"
 echo "Fetching exit node info from ${API_URL}..."
 
 fetch_server_key() {
-    curl -s --fail --connect-timeout 5 --max-time 15 "${API_URL}/api/public-key"
+    curl -s --fail --connect-timeout 5 --max-time 15 $CURL_RESOLVE "${API_URL}/api/public-key"
 }
 
 SERVER_INFO=""
@@ -75,7 +89,7 @@ fi
 
 # 2.5 Register this client with the exit node
 echo "Registering peer with exit node..."
-REGISTER_RESPONSE=$(curl -s -X POST "${API_URL}/api/register-peer" \
+REGISTER_RESPONSE=$(curl -s -X POST $CURL_RESOLVE "${API_URL}/api/register-peer" \
     --connect-timeout 5 --max-time 15 \
     -H "Content-Type: application/json" \
     -d "{\"public_key\":\"${CLIENT_PUBLIC_KEY}\"}" || echo "{}")
@@ -93,7 +107,7 @@ fi
 export WG_CLIENT_IP
 
 # 2.6 Fetch Node Info for Dashboard
-NODE_INFO_JSON=$(curl -s --connect-timeout 5 --max-time 15 "${API_URL}/api/node-info" || echo "{}")
+NODE_INFO_JSON=$(curl -s $CURL_RESOLVE --connect-timeout 5 --max-time 15 "${API_URL}/api/node-info" || echo "{}")
 NODE_NAME=$(echo "$NODE_INFO_JSON" | ruby -r json -e 'puts JSON.parse($stdin.read)["name"] rescue "Unknown"')
 NODE_LOCATION=$(echo "$NODE_INFO_JSON" | ruby -r json -e 'puts JSON.parse($stdin.read)["location"] rescue "?"')
 

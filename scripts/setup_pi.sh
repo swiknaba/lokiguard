@@ -70,10 +70,15 @@ if grep -q 'UseDNS' /etc/ssh/sshd_config; then
 else
     echo 'UseDNS no' | sudo tee -a /etc/ssh/sshd_config
 fi
-sudo systemctl restart sshd
-log "sshd configured with UseDNS no"
 
-# 5c. Tell NetworkManager to leave wlan1 alone (hostapd manages it)
+# 5c. Fix macOS locale warning over SSH (macOS Terminal passes invalid LC_CTYPE=UTF-8)
+log "Disabling SSH AcceptEnv for locales to fix macOS warnings..."
+sudo sed -i 's/^AcceptEnv LANG LC_\*/#AcceptEnv LANG LC_*/' /etc/ssh/sshd_config
+
+sudo systemctl restart sshd
+log "sshd configured with UseDNS no and locale fixes"
+
+# 5d. Tell NetworkManager to leave wlan1 alone (hostapd manages it)
 # Without this, NM and hostapd fight over the interface and hostapd fails.
 log "Marking wlan1 as unmanaged by NetworkManager..."
 sudo mkdir -p /etc/NetworkManager/conf.d

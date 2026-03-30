@@ -92,19 +92,26 @@ iptables -A LOKIGUARD-OUTPUT -o "$AP_INTERFACE" -j ACCEPT
 iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 67:68 -j ACCEPT
 
 # Allow NTP sync (critical for VPN handshakes and SSL)
-iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 123 -j ACCEPT
+for ipt in iptables ip6tables; do
+    $ipt -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 123 -j ACCEPT 2>/dev/null || true
+done
 
 # Allow DNS (required for healthchecks and bootstrapping)
-iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 53 -j ACCEPT
-iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 53 -j ACCEPT
+for ipt in iptables ip6tables; do
+    $ipt -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 53 -j ACCEPT 2>/dev/null || true
+    $ipt -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 53 -j ACCEPT 2>/dev/null || true
+done
 
 # Allow HTTP/HTTPS and API (8080) out the uplink (speedtest, health checks, exit node node-info)
-iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 80 -j ACCEPT
-iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 443 -j ACCEPT
-iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 8080 -j ACCEPT
+for ipt in iptables ip6tables; do
+    $ipt -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 80 -j ACCEPT 2>/dev/null || true
+    $ipt -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 443 -j ACCEPT 2>/dev/null || true
+    $ipt -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 8080 -j ACCEPT 2>/dev/null || true
+done
 
-# Allow SSH responses on Uplink (headless management)
-iptables -A LOKIGUARD-OUTPUT -o "$UPLINK_INTERFACE" -p tcp --sport 22 -j ACCEPT
+# Allow SSH responses on all interfaces (so headless management works via eth0 too)
+iptables -A LOKIGUARD-OUTPUT -p tcp --sport 22 -j ACCEPT
+ip6tables -A LOKIGUARD-OUTPUT -p tcp --sport 22 -j ACCEPT 2>/dev/null || true
 
 # Allow Docker bridge traffic (docker-proxy → Postgres container)
 iptables -A LOKIGUARD-OUTPUT -o docker0 -j ACCEPT

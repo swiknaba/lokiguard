@@ -2,11 +2,11 @@
 
 workers_count = Integer(ENV['WEB_CONCURRENCY'] || 0)
 workers workers_count
-threads_count = Integer(ENV['RAILS_MAX_THREADS'] || 5)
+threads_count = Integer(ENV['RACK_MAX_THREADS'] || 5)
 threads threads_count, threads_count
 
 # don't hang up after 60 seconds (Puma's default) when debugging locally
-if ENV['RAILS_ENV'] == 'development'
+if ENV['RACK_ENV'] == 'development'
   worker_timeout 3600 # seconds
 end
 
