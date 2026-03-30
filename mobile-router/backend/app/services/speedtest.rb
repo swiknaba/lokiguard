@@ -45,15 +45,26 @@ class Speedtest
     { running: @@running, results: @@results }
   end
 
+  SOCKS_PROXY = T.let("socks5h://127.0.0.1:10808", String)
+
   sig { void }
   private_class_method def self.run_test
     mode = File.exist?(CURRENT_MODE_FILE) ? File.read(CURRENT_MODE_FILE).strip : "off"
 
+    # In stealth mode, the Pi's own traffic bypasses V2Ray (only LAN clients
+    # are REDIRECT'd). We must route the VPN test through V2Ray's SOCKS proxy
+    # to actually measure tunnel throughput.
+    vpn_args = case mode
+               when "stealth" then "--proxy #{SOCKS_PROXY}"
+               when "fast" then ""  # WireGuard sets the Pi's default route through wg0
+               else ""
+               end
+
     parsed = {
       "mode" => mode,
       "raw" => run_curl("--interface wlan0"),
-      "vpn" => run_curl(""), # Empty args means it uses default route (VPN)
-      "latency" => run_latency,
+      "vpn" => run_curl(vpn_args),
+      "latency" => run_latency(mode),
       "dns" => run_dns,
       "wifi_signal" => fetch_wifi_signal,
     }
@@ -79,22 +90,25 @@ class Speedtest
     hotel_dns = gw_match[1] if gw_match
     hotel_dns ||= ""
 
-    nslookup_cmd = hotel_dns.empty? ? "nslookup speed.cloudflare.com" : "nslookup speed.cloudflare.com #{hotel_dns}"
-    ns_output = `#{nslookup_cmd} 2>/dev/null`
+    # Skip manual DNS resolution when using a SOCKS proxy — the proxy handles DNS
+    resolve_arg = ""
+    unless extra_args.include?("--proxy")
+      nslookup_cmd = hotel_dns.empty? ? "nslookup speed.cloudflare.com" : "nslookup speed.cloudflare.com #{hotel_dns}"
+      ns_output = `#{nslookup_cmd} 2>/dev/null`
 
-    ip_raw = ""
-    # Extract ALL IPv4 addresses and skip the DNS server's IP
-    ns_output.scan(/Address:\s+(\d+\.\d+\.\d+\.\d+)/).each do |match|
-      ip = match[0].to_s
-      next if ip == hotel_dns || ip.start_with?("127.", "192.168.", "10.")
-      ip_raw = ip
-      break
+      ip_raw = ""
+      ns_output.scan(/Address:\s+(\d+\.\d+\.\d+\.\d+)/).each do |match|
+        ip = match[0].to_s
+        next if ip == hotel_dns || ip.start_with?("127.", "192.168.", "10.")
+        ip_raw = ip
+        break
+      end
+
+      resolve_arg = ip_raw.empty? ? "" : "--resolve speed.cloudflare.com:443:#{ip_raw}"
     end
 
-    resolve_arg = ip_raw.empty? ? "" : "--resolve speed.cloudflare.com:443:#{ip_raw}"
-
     format_str = '{"time_total":%{time_total},"time_connect":%{time_connect},"time_dns":%{time_namelookup},"download_mbps":%{speed_download}}'
-    cmd = "curl -s -w '#{format_str}' -o /dev/null --max-time 10 #{resolve_arg} #{extra_args} https://speed.cloudflare.com/__down?bytes=10000000"
+    cmd = "curl -s -w '#{format_str}' -o /dev/null --max-time 15 #{resolve_arg} #{extra_args} https://speed.cloudflare.com/__down?bytes=10000000"
 
     output = `#{cmd}`
 
@@ -116,23 +130,46 @@ class Speedtest
     { "download_mbps" => 0.0, "time_total" => 0.0, "time_connect" => 0.0, "time_dns" => 0.0 }
   end
 
-  sig { returns(T::Hash[String, T.untyped]) }
-  private_class_method def self.run_latency
-    exit_node_raw = File.exist?(EXIT_NODE_IP_FILE) ? File.read(EXIT_NODE_IP_FILE).strip : "9.9.9.9"
-    exit_node = exit_node_raw.empty? ? "9.9.9.9" : exit_node_raw
-    cmd = "ping -c 5 -W 3 #{exit_node} 2>&1"
-    output = `#{cmd}`
+  sig { params(mode: String).returns(T::Hash[String, T.untyped]) }
+  private_class_method def self.run_latency(mode)
+    if mode == "stealth"
+      # ICMP ping is blocked by restrictive firewalls (GFW). Measure TCP
+      # connect latency through the V2Ray SOCKS proxy to a known fast host.
+      format_str = '{"time_connect":%{time_connect}}'
+      samples = (1..3).map do
+        out = `curl -s -w '#{format_str}' -o /dev/null --max-time 5 --proxy #{SOCKS_PROXY} https://1.1.1.1/cdn-cgi/trace 2>/dev/null`
+        if out.include?("{")
+          data = Oj.load(out.strip, mode: :compat)
+          (data["time_connect"].to_f * 1000.0).round(2)
+        else
+          0.0
+        end
+      end
 
-    loss_match = output.match(/(\d+)% packet loss/)
-    loss = loss_match ? loss_match[1].to_i : 100
+      valid = samples.reject(&:zero?)
+      avg_ms = valid.empty? ? 0.0 : (valid.sum / valid.size).round(2)
 
-    rtt_match = output.match(/min\/avg\/max[^\s=]* = [^\/]+\/([^\/]+)\//)
-    rtt = rtt_match ? rtt_match[1].to_f : 0.0
+      {
+        "packet_loss" => valid.empty? ? 100 : 0,
+        "avg_ms" => avg_ms,
+      }
+    else
+      # WireGuard / off mode: standard ICMP ping
+      exit_node_raw = File.exist?(EXIT_NODE_IP_FILE) ? File.read(EXIT_NODE_IP_FILE).strip : "9.9.9.9"
+      exit_node = exit_node_raw.empty? ? "9.9.9.9" : exit_node_raw
+      output = `ping -c 5 -W 3 #{exit_node} 2>&1`
 
-    {
-      "packet_loss" => loss,
-      "avg_ms" => rtt,
-    }
+      loss_match = output.match(/(\d+)% packet loss/)
+      loss = loss_match ? loss_match[1].to_i : 100
+
+      rtt_match = output.match(/min\/avg\/max[^\s=]* = [^\/]+\/([^\/]+)\//)
+      rtt = rtt_match ? rtt_match[1].to_f : 0.0
+
+      {
+        "packet_loss" => loss,
+        "avg_ms" => rtt,
+      }
+    end
   rescue StandardError
     { "packet_loss" => 100, "avg_ms" => 0.0 }
   end
