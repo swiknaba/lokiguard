@@ -259,10 +259,100 @@ case $MODE in
         # Remove bootstrap rules
         cleanup_bootstrap
         ;;
-        
+
+    ghost)
+        echo "Initializing Ghost Mode (VLESS+Reality)..."
+        bash /opt/lokiguard/scripts/kill-switch.sh
+        setup_bootstrap
+
+        # Run VLESS+Reality setup (starts Xray with dokodemo-door on local port 12345)
+        VLESS_SCRIPT="/opt/lokiguard/scripts/vless-client.sh"
+        if [ -f "$VLESS_SCRIPT" ]; then
+            bash "$VLESS_SCRIPT"
+        else
+            echo "Error: VLESS client script not found."
+            exit 1
+        fi
+
+        # Wait for Xray to start listening
+        echo "Waiting for Xray to start..."
+        MAX_RETRIES=10
+        COUNT=0
+        while ! ss -tlnp | grep -q ':12345'; do
+            sleep 1
+            COUNT=$((COUNT+1))
+            if [ "$COUNT" -ge "$MAX_RETRIES" ]; then
+                 echo "Error: Xray did not start listening on port 12345."
+                 exit 1
+            fi
+        done
+        echo "Xray is listening."
+
+        # Read the exit node IP from the generated Xray config
+        CONFIG_FILE="/etc/lokiguard/xray/config.json"
+        EXIT_NODE_ADDR=$(grep -o '"address": *"[^"]*"' "$CONFIG_FILE" | tail -1 | cut -d'"' -f4)
+
+        if [ -n "$EXIT_NODE_ADDR" ]; then
+             echo "Allowing encrypted VLESS traffic to $EXIT_NODE_ADDR via wlan0..."
+             if echo "$EXIT_NODE_ADDR" | grep -q ':'; then
+                 ip6tables -A OUTPUT -o "$UPLINK_INTERFACE" -d "$EXIT_NODE_ADDR" -j ACCEPT 2>/dev/null || \
+                     echo "Warning: ip6tables rule failed for $EXIT_NODE_ADDR"
+                 iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 443 -j ACCEPT
+             else
+                 iptables -A OUTPUT -o "$UPLINK_INTERFACE" -d "$EXIT_NODE_ADDR" -j ACCEPT
+             fi
+        else
+             echo "Warning: Could not detect Exit Node IP for exclusion."
+             iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p tcp --dport 443 -j ACCEPT
+        fi
+
+        # Allow DNS from the Pi itself (needed for public IP status check)
+        iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p udp --dport 53 -j ACCEPT
+
+        # Allow ICMP ping to the physical API Node IP for diagnostics
+        if [ -f "$RESOLVED_IP_FILE" ]; then
+            REAL_IP=$(cat "$RESOLVED_IP_FILE")
+            if [ -n "$REAL_IP" ]; then
+                if echo "$REAL_IP" | grep -q ':'; then
+                    ip6tables -A OUTPUT -o "$UPLINK_INTERFACE" -p icmpv6 -d "$REAL_IP" -j ACCEPT 2>/dev/null || true
+                else
+                    iptables -A OUTPUT -o "$UPLINK_INTERFACE" -p icmp -d "$REAL_IP" -j ACCEPT
+                fi
+            fi
+        fi
+
+        # Transparent redirect (same as stealth mode)
+        iptables -t nat -A PREROUTING -i "$AP_INTERFACE" -p tcp -d "${LAN_SUBNET:-192.168.4.0/24}" -j RETURN
+        iptables -t nat -A PREROUTING -i "$AP_INTERFACE" -p tcp -j REDIRECT --to-ports 12345
+
+        iptables -t nat -A PREROUTING -i "$AP_INTERFACE" -p udp --dport 53 -j REDIRECT --to-ports 53535
+
+        iptables -A INPUT -i "$AP_INTERFACE" -p tcp --dport 12345 -j ACCEPT
+        iptables -A INPUT -i "$AP_INTERFACE" -p udp --dport 53535 -j ACCEPT
+        iptables -A INPUT -i lo -p udp --dport 53535 -j ACCEPT
+        iptables -A OUTPUT -o lo -p udp --dport 53535 -j ACCEPT
+
+        # Transparent UDP Proxy (TPROXY)
+        iptables -t mangle -N V2RAY-TPROXY 2>/dev/null || iptables -t mangle -F V2RAY-TPROXY
+        iptables -t mangle -A V2RAY-TPROXY -p udp -j TPROXY --on-port 12345 --tproxy-mark 1
+        iptables -t mangle -A PREROUTING -i "$AP_INTERFACE" -p udp ! --dport 53 -j V2RAY-TPROXY
+
+        ip rule del fwmark 1 table 100 2>/dev/null || true
+        ip rule add fwmark 1 table 100 2>/dev/null || true
+        ip route add local 0.0.0.0/0 dev lo table 100 2>/dev/null || true
+
+        # Forward and NAT
+        iptables -A FORWARD -i "$AP_INTERFACE" -o "$UPLINK_INTERFACE" -j ACCEPT
+        iptables -A FORWARD -i "$UPLINK_INTERFACE" -o "$AP_INTERFACE" -m state --state ESTABLISHED,RELATED -j ACCEPT
+        iptables -t nat -A POSTROUTING -o "$UPLINK_INTERFACE" -j MASQUERADE
+
+        # Remove bootstrap rules
+        cleanup_bootstrap
+        ;;
+
     *)
         echo "Invalid mode: $MODE"
-        echo "Usage: $0 <fast|stealth>"
+        echo "Usage: $0 <fast|stealth|ghost>"
         exit 1
         ;;
 esac

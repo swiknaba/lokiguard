@@ -44,7 +44,41 @@ These were the original recommendations for getting V2Ray working through the GF
 2. ✅ **Cloudflare CDN** — Exit node is fronted by Cloudflare, hiding the real server IP.
 3. ✅ **WebSocket transport** — V2Ray uses `ws` transport with a randomized path (`/qd5c9yajvpsh0q7f`).
 
+## Ghost Mode: VLESS + Reality (Implemented)
+
+VLESS+Reality is the latest addition to LokiGuard, providing the highest level of censorship resistance:
+
+### How it works
+
+1. **TLS mimicry** — The Xray server presents itself as a legitimate website (e.g. WhatsApp, Teams). The TLS `ClientHello` from the client contains the cover site's SNI, making the connection indistinguishable from real traffic to that service.
+2. **Active probe resistance** — If the GFW sends probes to the server, Xray forwards them to the real cover site and returns genuine responses. The GFW cannot distinguish the proxy from the real service.
+3. **Direct connection** — Unlike Stealth mode (VMess+WS+Cloudflare), Ghost mode connects directly to the exit node. This removes the Cloudflare middleman, reducing latency.
+4. **Configurable cover site** — Users choose which website to mimic from the dashboard. Good choices are chat apps with constant long-session traffic patterns:
+
+| Preset | Domain | Rationale |
+|--------|--------|-----------|
+| 💬 WhatsApp | `web.whatsapp.com` | Default. Chat apps naturally maintain long TLS sessions |
+| 👔 Teams | `teams.live.com` | Enterprise chat, expected in hotels and business travel |
+| 💼 Slack | `slack.com` | Enterprise chat, long sessions expected |
+| 🎮 Discord | `discord.com` | Gaming/community chat, long sessions expected |
+
+### Ghost vs Stealth
+
+| | 🥷 Stealth (VMess) | 👻 Ghost (VLESS+Reality) |
+|---|---|---|
+| Protocol | VMess over WebSocket | VLESS over TCP |
+| TLS | Cloudflare-issued cert for `exit.example.com` | Mimics real cert of cover site |
+| CDN | Cloudflare (orange cloud) | Direct to exit node |
+| Active probe resistant | Cloudflare returns real web page | Xray proxies probes to real cover site |
+| Latency | Higher (extra Cloudflare hop) | Lower (direct) |
+| Port | 443 (standard HTTPS) | 443 (standard HTTPS, via Traefik SNI routing) |
+
+### Architecture
+
+Traffic flows through Traefik's SNI router on port 443:
+- SNI = `exit.example.com` → Traefik terminates TLS → V2Ray (Stealth) or API
+- SNI = `web.whatsapp.com` (or other cover site) → Traefik TCP passthrough → Xray (Ghost)
+
 ## Potential Future Improvements
 
-- **VLESS + REALITY** — V2Ray's newer VLESS protocol with REALITY can mimic any legitimate website's TLS fingerprint, making detection virtually impossible. Worth considering if the current setup ever gets blocked.
 - **WireGuard over wstunnel** — Wrapping WireGuard UDP inside a WebSocket tunnel could restore Fast Mode functionality in China, though at the cost of some latency.

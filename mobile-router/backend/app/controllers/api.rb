@@ -12,7 +12,8 @@ module Controllers
     sig { returns(T.anything) }
     def switch_mode
       mode = params.fetch("mode", nil)
-      result = SwitchMode.call(mode: mode)
+      sni = params.fetch("sni", nil)
+      result = SwitchMode.call(mode: mode, sni: sni)
       render_result(result)
     end
 

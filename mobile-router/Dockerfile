@@ -46,6 +46,22 @@ RUN V2RAY_ARCH="64" && \
     && chmod +x /usr/local/bin/v2ray \
     && rm -rf /tmp/v2ray /tmp/v2ray.zip
 
+# Install Xray (for VLESS+Reality Ghost Mode)
+ARG XRAY_VERSION=25.5.16
+RUN XRAY_ARCH="64" && \
+    ARCH=$(uname -m) && \
+    if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then \
+        XRAY_ARCH="arm64-v8a"; \
+    elif [ "$ARCH" = "armv7l" ]; then \
+        XRAY_ARCH="arm32-v7a"; \
+    fi && \
+    curl -L -o /tmp/xray.zip \
+    "https://github.com/XTLS/Xray-core/releases/download/v${XRAY_VERSION}/Xray-linux-${XRAY_ARCH}.zip" \
+    && unzip /tmp/xray.zip -d /tmp/xray \
+    && mv /tmp/xray/xray /usr/local/bin/ \
+    && chmod +x /usr/local/bin/xray \
+    && rm -rf /tmp/xray /tmp/xray.zip
+
 # Stage: Bundler
 FROM base AS bundler
 

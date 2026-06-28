@@ -51,11 +51,11 @@ class Speedtest
   private_class_method def self.run_test
     mode = File.exist?(CURRENT_MODE_FILE) ? File.read(CURRENT_MODE_FILE).strip : "off"
 
-    # In stealth mode, the Pi's own traffic bypasses V2Ray (only LAN clients
-    # are REDIRECT'd). We must route the VPN test through V2Ray's SOCKS proxy
+    # In stealth/ghost mode, the Pi's own traffic bypasses V2Ray/Xray (only LAN
+    # clients are REDIRECT'd). We must route the VPN test through the SOCKS proxy
     # to actually measure tunnel throughput.
     vpn_args = case mode
-               when "stealth" then "--proxy #{SOCKS_PROXY}"
+               when "stealth", "ghost" then "--proxy #{SOCKS_PROXY}"
                when "fast" then ""  # WireGuard sets the Pi's default route through wg0
                else ""
                end
@@ -132,7 +132,7 @@ class Speedtest
 
   sig { params(mode: String).returns(T::Hash[String, T.untyped]) }
   private_class_method def self.run_latency(mode)
-    if mode == "stealth"
+    if mode == "stealth" || mode == "ghost"
       # ICMP ping is blocked by restrictive firewalls (GFW). Measure TCP
       # connect latency through the V2Ray SOCKS proxy to a known fast host.
       format_str = '{"time_connect":%{time_connect}}'

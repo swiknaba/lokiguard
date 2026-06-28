@@ -47,8 +47,13 @@ class VmessSubscription
     version_encoded = Base64.strict_encode64(Oj.dump(version_config, mode: :compat))
     version_link = "vmess://#{version_encoded}"
 
-    payload = [vmess_link, version_link].join("\n")
-    subscription_body = Base64.strict_encode64(payload)
+    payload = [version_link, vmess_link]
+
+    # Append VLESS+Reality links (Ghost Mode) if configured
+    vless_result = VlessSubscription.call
+    payload.concat(vless_result.result) if vless_result.success?
+
+    subscription_body = Base64.strict_encode64(payload.join("\n"))
 
     Kirei::Services::Result.new(result: subscription_body)
   end

@@ -107,6 +107,20 @@
                         🥷 Stealth
                         <span class="mode-desc">V2Ray - Evades blocking</span>
                     </button>
+                    <button class="btn btn-mode" id="btn-ghost" onclick="switchMode('ghost')">
+                        👻 Ghost
+                        <span class="mode-desc">VLESS+Reality - Maximum stealth</span>
+                    </button>
+                </div>
+                <!-- SNI Picker (visible only in Ghost mode) -->
+                <div id="sni-picker" class="sni-picker" style="display:none">
+                    <label for="sni-select">Cover Website:</label>
+                    <select id="sni-select" onchange="updateSni(this.value)">
+                        <option value="web.whatsapp.com">💬 WhatsApp</option>
+                        <option value="teams.live.com">👔 Microsoft Teams</option>
+                        <option value="slack.com">💼 Slack</option>
+                        <option value="discord.com">🎮 Discord</option>
+                    </select>
                 </div>
             </section>
 
