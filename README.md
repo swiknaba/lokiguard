@@ -21,7 +21,7 @@ flowchart LR
 ## Features
 
 - 🔒 **Secure by Default**: All traffic encrypted through VPN tunnels
-- 🚀 **Two VPN Modes**: Fast (WireGuard) and Stealth (V2Ray/VMess)
+- 🚀 **Three VPN Modes**: Fast (WireGuard), Stealth (V2Ray/VMess), and Ghost (Xray VLESS-XTLS-Reality)
 - 🌐 **Captive Portal Support**: Handle hotel WiFi login pages
 - 🔄 **Automatic Failover**: Switch to backup exit nodes on failure
 - 🛡️ **Kill Switch**: Block all traffic if VPN disconnects
@@ -47,8 +47,9 @@ Navigate to **<http://lokiguard.local>** (or http://192.168.4.1) from any device
 |--------------------|-------------------|------------------------------------------------------|
 | **Fast**           | WireGuard (UDP)   | Maximum speed, low latency. Use when VPNs aren't blocked. |
 | **Stealth**        | V2Ray/VMess (TLS) | Bypasses VPN blocks and deep packet inspection. Looks like normal HTTPS traffic. |
+| **Ghost**          | VLESS-XTLS-Reality| Ultra-stealthy, high-speed tunnel disguised as traffic to major cover sites (e.g., Slack, WhatsApp, Teams, Discord). Features probe resistance. |
 
-Tap **Fast** or **Stealth** on the dashboard. The status will show "connecting" → "connected" with the exit node's public IP.
+Tap **Fast**, **Stealth**, or **Ghost** on the dashboard. The status will show "connecting" → "connected" with the exit node's public IP.
 
 ### 4. Connecting to a New WiFi (Hotel / Travel)
 
@@ -164,6 +165,29 @@ curl -s https://exit.example.com/api/node-info | python3 -m json.tool
 
 Configure a VMess connection with: `host=exit.example.com`, `port=443`, `tls=true`, `network=ws`, and the UUID + path from above.
 
+### Ghost Mode: VLESS-XTLS-Reality
+
+Ghost Mode uses VLESS with the XTLS Vision flow and Reality security. The traffic is disguised as communication with trusted cover sites (such as Slack, WhatsApp, Teams, and Discord) to prevent blocking.
+
+To support multiple cover-site SNIs while maintaining absolute resistance to active probing (where censors connect directly to the exit node's IP to verify if the certificate returned matches the requested Host SNI), the exit node uses Traefik's TCP passthrough.
+
+* **Traefik Routing**: Traefik intercepts incoming TCP traffic on port `443` and inspects the TLS Client Hello SNI without terminating TLS. It routes each cover site to a dedicated local port inside the Xray container:
+  * `web.whatsapp.com` $\rightarrow$ Port `10444`
+  * `teams.live.com` $\rightarrow$ Port `10445`
+  * `slack.com` $\rightarrow$ Port `10446`
+  * `discord.com` $\rightarrow$ Port `10447`
+* **Target Handshake Delegation**: When Xray receives a non-VLESS TLS connection (e.g., active probing by a censor), it passes the connection through to the real target website (`dest`). The prober receives the genuine, valid certificate from the cover site.
+
+#### Verification
+
+You can verify that the multi-SNI routing works correctly and maps every cover site to its genuine certificate using the verification script:
+
+```bash
+./scripts/verify-reality-sni.sh
+```
+
+This script queries the exit node using different SNI headers and checks if the returned certificate corresponds to the target cover site.
+
 ## Setting up the Raspberry Pi (Initial Provisioning)
 
 To provision a fresh SD card for the Raspberry Pi Zero 2 W:
@@ -223,7 +247,7 @@ To provision a fresh SD card for the Raspberry Pi Zero 2 W:
 - **Orchestration**: Docker Compose
 - **Backend**: Ruby with [Kirei Framework](https://github.com/swiknaba/kirei)
 - **Frontend**: Plain HTML/JavaScript
-- **VPN**: WireGuard, V2Ray/VMess
+- **VPN**: WireGuard, V2Ray/VMess, Xray VLESS-XTLS-Reality
 
 ## Project Structure
 
@@ -232,7 +256,8 @@ lokiguard/
 ├── exit-node/           # Exit node implementation (launched via Docker Compose)
 │   ├── backend/         # Ruby API (Kirei)
 │   ├── wireguard/       # WireGuard VPN server
-│   └── v2ray/           # V2Ray stealth server
+│   ├── v2ray/           # V2Ray stealth server
+│   └── xray-vless/      # Xray VLESS-XTLS-Reality server (Ghost Mode)
 ├── mobile-router/       # Mobile router implementation
 │   ├── backend/         # Ruby API (Kirei)
 │   ├── frontend/        # Web dashboard UI
