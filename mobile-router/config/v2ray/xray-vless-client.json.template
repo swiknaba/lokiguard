@@ -1,0 +1,95 @@
+{
+  "log": {
+    "loglevel": "error"
+  },
+  "dns": {
+    "hosts": {
+      "lokiguard.local": "192.168.4.1"
+    },
+    "servers": [
+      "9.9.9.9",
+      "8.8.8.8"
+    ]
+  },
+  "inbounds": [
+    {
+      "tag": "transparent",
+      "protocol": "dokodemo-door",
+      "port": 12345,
+      "listen": "0.0.0.0",
+      "settings": {
+        "network": "tcp,udp",
+        "followRedirect": true
+      },
+      "streamSettings": {
+        "sockopt": {
+          "tproxy": "redirect"
+        }
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": ["http", "tls"]
+      }
+    },
+    {
+      "tag": "dns-in",
+      "protocol": "dokodemo-door",
+      "port": 53535,
+      "settings": {
+        "address": "9.9.9.9",
+        "port": 53,
+        "network": "udp,tcp"
+      }
+    },
+    {
+      "tag": "socks-in",
+      "protocol": "socks",
+      "port": 10808,
+      "listen": "127.0.0.1",
+      "settings": {
+        "udp": true
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "primary",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [{
+          "address": "${EXIT_NODE_RESOLVED_IP}",
+          "port": ${VLESS_PORT},
+          "users": [{
+            "id": "${VLESS_UUID}",
+            "flow": "xtls-rprx-vision",
+            "encryption": "none"
+          }]
+        }]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": "${VLESS_REALITY_SNI}",
+          "publicKey": "${VLESS_REALITY_PUBLIC_KEY}",
+          "shortId": "${VLESS_REALITY_SHORT_ID}",
+          "fingerprint": "chrome"
+        }
+      }
+    },
+    {
+      "tag": "dns-out",
+      "protocol": "dns"
+    }
+  ],
+  "routing": {
+    "domainStrategy": "AsIs",
+    "rules": [
+      {
+        "type": "field",
+        "inboundTag": ["dns-in"],
+        "outboundTag": "dns-out"
+      }
+    ]
+  }
+}

@@ -77,6 +77,8 @@ services:
       # Exit Nodes
       - EXIT_NODES=${EXIT_NODES:-}
       - DEFAULT_MODE=${DEFAULT_MODE:-stealth}
+      # VLESS+Reality (Ghost Mode)
+      - VLESS_REALITY_SNI=${VLESS_REALITY_SNI:-web.whatsapp.com}
       # Network
       - LAN_SUBNET=${LAN_SUBNET:-192.168.4.0/24}
       - LAN_GATEWAY=${LAN_GATEWAY:-192.168.4.1}

@@ -67,7 +67,8 @@ function updateDashboard(data) {
     // Update details - show "⚠️ Unsecured" when no VPN mode
     document.getElementById('vpn-mode').textContent =
         data.vpn_mode === 'fast' ? '⚡ Fast (WireGuard)' :
-            data.vpn_mode === 'stealth' ? '🥷 Stealth (V2Ray)' : '⚠️ Select a Mode';
+            data.vpn_mode === 'stealth' ? '🥷 Stealth (V2Ray)' :
+                data.vpn_mode === 'ghost' ? '👻 Ghost (VLESS+Reality)' : '⚠️ Select a Mode';
 
     document.getElementById('exit-node').textContent =
         data.exit_node?.name || '--';
@@ -120,9 +121,15 @@ function updateDashboard(data) {
 function updateModeButtons() {
     const btnFast = document.getElementById('btn-fast');
     const btnStealth = document.getElementById('btn-stealth');
+    const btnGhost = document.getElementById('btn-ghost');
+    const sniPicker = document.getElementById('sni-picker');
 
     btnFast.classList.toggle('active', currentMode === 'fast');
     btnStealth.classList.toggle('active', currentMode === 'stealth');
+    btnGhost.classList.toggle('active', currentMode === 'ghost');
+
+    // Show SNI picker only in Ghost mode
+    sniPicker.style.display = currentMode === 'ghost' ? 'block' : 'none';
 }
 
 function renderDevices(devices) {
@@ -162,10 +169,17 @@ async function switchMode(mode) {
     if (mode === currentMode) return;
 
     try {
+        const body = { mode };
+        // Include SNI selection for Ghost mode
+        if (mode === 'ghost') {
+            const sniSelect = document.getElementById('sni-select');
+            body.sni = sniSelect.value;
+        }
+
         const response = await fetch(`${API_BASE}/api/mode`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mode })
+            body: JSON.stringify(body)
         });
 
         if (!response.ok) throw new Error('Mode switch failed');
@@ -179,6 +193,25 @@ async function switchMode(mode) {
     } catch (error) {
         console.error('Failed to switch mode:', error);
         alert('Failed to switch mode. Please try again.');
+    }
+}
+
+async function updateSni(sni) {
+    // Reconnect with new SNI (only meaningful in Ghost mode)
+    if (currentMode !== 'ghost') return;
+
+    try {
+        const response = await fetch(`${API_BASE}/api/mode`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: 'ghost', sni })
+        });
+
+        if (!response.ok) throw new Error('SNI update failed');
+        setTimeout(fetchStatus, 2000);
+    } catch (error) {
+        console.error('Failed to update SNI:', error);
+        alert('Failed to update cover website. Please try again.');
     }
 }
 

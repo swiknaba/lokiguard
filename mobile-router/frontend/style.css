@@ -172,7 +172,7 @@ header h1 {
 
 .mode-buttons {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 1fr;
     gap: 12px;
 }
 
@@ -201,6 +201,41 @@ header h1 {
 #btn-stealth.active {
     background: rgba(23, 191, 99, 0.2);
     border-color: var(--color-stealth);
+}
+
+#btn-ghost.active {
+    background: rgba(255, 165, 0, 0.2);
+    border-color: #ffa500;
+}
+
+.sni-picker {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--color-border);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sni-picker label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+}
+
+.sni-picker select {
+    flex: 1;
+    background: var(--color-card);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
 }
 
 .action-buttons {

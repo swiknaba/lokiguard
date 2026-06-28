@@ -1,5 +1,5 @@
 # LokiGuard Exit Node
-# Provides VPN servers (WireGuard + V2Ray), and API
+# Provides VPN servers (WireGuard + V2Ray + Xray VLESS), and API
 
 networks:
   lokiguard:
@@ -10,6 +10,7 @@ networks:
 volumes:
   wireguard-data:
   v2ray-data:
+  xray-vless-data:
   api-data:
 
 services:
@@ -101,6 +102,56 @@ services:
       retries: 3
 
   # =============================================================================
+  # Xray VLESS+Reality VPN Server (Ghost Mode)
+  # Per-SNI routing: each cover site gets its own Traefik TCP router → Xray port
+  # so probes always receive the matching real certificate
+  # =============================================================================
+  xray-vless:
+    build:
+      context: ./xray-vless
+      dockerfile: Dockerfile
+    image: lokiguard/exit-node-xray-vless:${GIT_SHA:-latest}
+    container_name: lokiguard-xray-vless
+    restart: always
+    environment:
+      - VLESS_UUID=${VLESS_UUID:-}
+    volumes:
+      - xray-vless-data:/data
+    networks:
+      - web-proxy
+    labels:
+      - "traefik.enable=true"
+      # WhatsApp → port 10444
+      - "traefik.tcp.routers.loki-vless-whatsapp.rule=HostSNI(`web.whatsapp.com`)"
+      - "traefik.tcp.routers.loki-vless-whatsapp.entrypoints=websecure"
+      - "traefik.tcp.routers.loki-vless-whatsapp.tls.passthrough=true"
+      - "traefik.tcp.routers.loki-vless-whatsapp.service=loki-vless-whatsapp"
+      - "traefik.tcp.services.loki-vless-whatsapp.loadbalancer.server.port=10444"
+      # Teams → port 10445
+      - "traefik.tcp.routers.loki-vless-teams.rule=HostSNI(`teams.live.com`)"
+      - "traefik.tcp.routers.loki-vless-teams.entrypoints=websecure"
+      - "traefik.tcp.routers.loki-vless-teams.tls.passthrough=true"
+      - "traefik.tcp.routers.loki-vless-teams.service=loki-vless-teams"
+      - "traefik.tcp.services.loki-vless-teams.loadbalancer.server.port=10445"
+      # Slack → port 10446
+      - "traefik.tcp.routers.loki-vless-slack.rule=HostSNI(`slack.com`)"
+      - "traefik.tcp.routers.loki-vless-slack.entrypoints=websecure"
+      - "traefik.tcp.routers.loki-vless-slack.tls.passthrough=true"
+      - "traefik.tcp.routers.loki-vless-slack.service=loki-vless-slack"
+      - "traefik.tcp.services.loki-vless-slack.loadbalancer.server.port=10446"
+      # Discord → port 10447
+      - "traefik.tcp.routers.loki-vless-discord.rule=HostSNI(`discord.com`)"
+      - "traefik.tcp.routers.loki-vless-discord.entrypoints=websecure"
+      - "traefik.tcp.routers.loki-vless-discord.tls.passthrough=true"
+      - "traefik.tcp.routers.loki-vless-discord.service=loki-vless-discord"
+      - "traefik.tcp.services.loki-vless-discord.loadbalancer.server.port=10447"
+    healthcheck:
+      test: ["CMD", "pgrep", "xray"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # =============================================================================
   # API Controller
   # Ruby API for health checks, key exchange, and node info
   # =============================================================================
@@ -126,6 +177,7 @@ services:
       - api-data:/data
       - wireguard-data:/wireguard:ro
       - v2ray-data:/v2ray:ro
+      - xray-vless-data:/xray-vless:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - lokiguard
