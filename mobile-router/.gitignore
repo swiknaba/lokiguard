@@ -1,2 +1,2 @@
-# this env file contains non-senstive data
-!.env
+# Local router settings; never commit this file.
+.env
