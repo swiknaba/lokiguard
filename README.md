@@ -151,7 +151,7 @@ You can test the V2Ray stealth tunnel directly from your laptop using a VMess-co
 
 **Option A: Subscription URL (recommended)**
 
-Add this subscription URL to your client — it auto-updates whenever credentials change:
+Add your deployment's subscription URL to your client — it auto-updates whenever credentials change. Replace `exit.example.com` below with a domain you control:
 
 ```
 https://exit.example.com/api/subscribe

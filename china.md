@@ -42,7 +42,7 @@ These were the original recommendations for getting V2Ray working through the GF
 
 1. ✅ **Real domain + TLS cert** — `exit.example.com` with Cloudflare-managed certificate.
 2. ✅ **Cloudflare CDN** — Exit node is fronted by Cloudflare, hiding the real server IP.
-3. ✅ **WebSocket transport** — V2Ray uses `ws` transport with a randomized path (`/qd5c9yajvpsh0q7f`).
+3. ✅ **WebSocket transport** — V2Ray uses `ws` transport with a randomized, deployment-specific path.
 
 ## Ghost Mode: VLESS + Reality (Implemented)
 
