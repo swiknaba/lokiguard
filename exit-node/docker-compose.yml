@@ -19,7 +19,7 @@ services:
   # Serves a plausible static HTML site on the root domain as GFW camouflage
   # =============================================================================
   camouflage:
-    image: nginx:alpine
+    image: nginx:1.30.6-alpine3.24
     container_name: lokiguard-camouflage
     restart: always
     volumes:

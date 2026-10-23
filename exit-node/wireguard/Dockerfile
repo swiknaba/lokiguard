@@ -1,4 +1,9 @@
-FROM alpine:3.23
+FROM alpine:3.23.7 AS base
+
+# Apply the current Alpine 3.23 security fixes before installing runtime packages.
+RUN apk upgrade --no-cache
+
+FROM base
 
 LABEL maintainer="LokiGuard"
 LABEL description="WireGuard VPN Server for LokiGuard Exit Node"

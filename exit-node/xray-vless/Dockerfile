@@ -1,4 +1,9 @@
-FROM alpine:3.23
+FROM alpine:3.23.7 AS base
+
+# Apply the current Alpine 3.23 security fixes before installing runtime packages.
+RUN apk upgrade --no-cache
+
+FROM base
 
 LABEL maintainer="LokiGuard"
 LABEL description="Xray VLESS+Reality Server for LokiGuard Exit Node"
@@ -12,8 +17,9 @@ RUN apk add --no-cache \
     && mkdir -p /data /var/log/xray
 
 # Download and install Xray-core
-ARG XRAY_VERSION=25.5.16
-RUN XRAY_ARCH="64" && \
+ARG XRAY_VERSION=26.10.21
+RUN apk add --no-cache unzip \
+    && XRAY_ARCH="64" && \
     ARCH=$(uname -m) && \
     if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then \
         XRAY_ARCH="arm64-v8a"; \
@@ -25,7 +31,8 @@ RUN XRAY_ARCH="64" && \
     && unzip /tmp/xray.zip -d /tmp/xray \
     && mv /tmp/xray/xray /usr/local/bin/ \
     && chmod +x /usr/local/bin/xray \
-    && rm -rf /tmp/xray /tmp/xray.zip
+    && rm -rf /tmp/xray /tmp/xray.zip \
+    && apk del --no-network unzip
 
 # Copy entrypoint and config templates
 COPY entrypoint.sh /entrypoint.sh

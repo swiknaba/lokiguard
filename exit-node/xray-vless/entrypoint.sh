@@ -26,8 +26,8 @@ if [ -z "${VLESS_REALITY_PRIVATE_KEY}" ]; then
     else
         echo "Generating Reality x25519 keypair..."
         KEYPAIR=$(xray x25519)
-        VLESS_REALITY_PRIVATE_KEY=$(echo "$KEYPAIR" | grep "Private key:" | awk '{print $3}')
-        VLESS_REALITY_PUBLIC_KEY=$(echo "$KEYPAIR" | grep "Public key:" | awk '{print $3}')
+        VLESS_REALITY_PRIVATE_KEY=$(echo "$KEYPAIR" | awk -F': *' '/^(Private key|PrivateKey):/ {print $2; exit}')
+        VLESS_REALITY_PUBLIC_KEY=$(echo "$KEYPAIR" | awk -F': *' '/^(Public key|Password \(PublicKey\)):/ {print $2; exit}')
         echo "${VLESS_REALITY_PRIVATE_KEY}" > "${CONFIG_DIR}/private_key"
         echo "${VLESS_REALITY_PUBLIC_KEY}" > "${CONFIG_DIR}/public_key"
         echo "Generated new keypair"
@@ -37,7 +37,7 @@ echo "Private Key: ${VLESS_REALITY_PRIVATE_KEY:0:8}..."
 
 # Derive public key from private key (idempotent — ensures public_key file always exists)
 if [ ! -f "${CONFIG_DIR}/public_key" ]; then
-    VLESS_REALITY_PUBLIC_KEY=$(xray x25519 -i "${VLESS_REALITY_PRIVATE_KEY}" 2>/dev/null | grep "Public key:" | awk '{print $3}')
+    VLESS_REALITY_PUBLIC_KEY=$(xray x25519 -i "${VLESS_REALITY_PRIVATE_KEY}" 2>/dev/null | awk -F': *' '/^(Public key|Password \(PublicKey\)):/ {print $2; exit}')
     if [ -n "${VLESS_REALITY_PUBLIC_KEY}" ]; then
         echo "${VLESS_REALITY_PUBLIC_KEY}" > "${CONFIG_DIR}/public_key"
     fi

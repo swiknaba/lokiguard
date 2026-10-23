@@ -1,8 +1,8 @@
-ARG RUBY_VERSION=4.0.1
+ARG RUBY_VERSION=4.0.8
 FROM ruby:${RUBY_VERSION}-alpine3.23 AS base
 
-# Update core packages
-RUN apk update && apk upgrade
+# Apply the current Alpine 3.23 security fixes to the Ruby image base.
+RUN apk upgrade --no-cache
 
 ENV GEM_HOME=/usr/local/bundle
 ENV BUNDLE_PATH=/usr/local/bundle
