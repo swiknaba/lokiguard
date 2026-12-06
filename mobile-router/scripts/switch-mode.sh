@@ -107,9 +107,13 @@ case $MODE in
         
         # Run WireGuard setup
         if [ -f "$WG_CLIENT_SCRIPT" ]; then
-            bash "$WG_CLIENT_SCRIPT"
+            if ! bash "$WG_CLIENT_SCRIPT"; then
+                cleanup_bootstrap
+                exit 1
+            fi
         else
             echo "Error: WireGuard script not found."
+            cleanup_bootstrap
             exit 1
         fi
         

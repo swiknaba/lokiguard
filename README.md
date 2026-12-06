@@ -47,7 +47,7 @@ Navigate to **<http://lokiguard.local>** (or http://192.168.4.1) from any device
 |--------------------|-------------------|------------------------------------------------------|
 | **Fast**           | WireGuard (UDP)   | Maximum speed, low latency. Use when VPNs aren't blocked. |
 | **Stealth**        | V2Ray/VMess (TLS) | Bypasses VPN blocks and deep packet inspection. Looks like normal HTTPS traffic. |
-| **Ghost**          | VLESS-XTLS-Reality| Ultra-stealthy, high-speed tunnel disguised as traffic to major cover sites (e.g., Slack, WhatsApp, Teams, Discord). Features probe resistance. |
+| **Ghost**          | VLESS-XTLS-Reality| Ultra-stealthy, high-speed tunnel disguised as traffic to major cover sites (e.g., Slack, WhatsApp, Discord). Features probe resistance. |
 
 Tap **Fast**, **Stealth**, or **Ghost** on the dashboard. The status will show "connecting" → "connected" with the exit node's public IP.
 
@@ -167,13 +167,12 @@ Configure a VMess connection with: `host=exit.example.com`, `port=443`, `tls=tru
 
 ### Ghost Mode: VLESS-XTLS-Reality
 
-Ghost Mode uses VLESS with the XTLS Vision flow and Reality security. The traffic is disguised as communication with trusted cover sites (such as Slack, WhatsApp, Teams, and Discord) to prevent blocking.
+Ghost Mode uses VLESS with the XTLS Vision flow and Reality security. The traffic is disguised as communication with trusted cover sites (such as Slack, WhatsApp, and Discord) to prevent blocking.
 
 To support multiple cover-site SNIs while maintaining absolute resistance to active probing (where censors connect directly to the exit node's IP to verify if the certificate returned matches the requested Host SNI), the exit node uses Traefik's TCP passthrough.
 
 * **Traefik Routing**: Traefik intercepts incoming TCP traffic on port `443` and inspects the TLS Client Hello SNI without terminating TLS. It routes each cover site to a dedicated local port inside the Xray container:
   * `web.whatsapp.com` $\rightarrow$ Port `10444`
-  * `teams.live.com` $\rightarrow$ Port `10445`
   * `slack.com` $\rightarrow$ Port `10446`
   * `discord.com` $\rightarrow$ Port `10447`
 * **Target Handshake Delegation**: When Xray receives a non-VLESS TLS connection (e.g., active probing by a censor), it passes the connection through to the real target website (`dest`). The prober receives the genuine, valid certificate from the cover site.

@@ -8,8 +8,4 @@ ListenPort = ${WG_PORT}
 PostUp = iptables -A FORWARD -i %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
 PostDown = iptables -D FORWARD -i %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
 
-# Peers will be added dynamically via the API or manually
-# The following format is used for peers:
-# [Peer]
-# PublicKey = <client-public-key>
-# AllowedIPs = 10.66.66.2/32
+# The entrypoint appends registered peers and their WireGuard PSKs.

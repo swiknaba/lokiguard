@@ -13,8 +13,9 @@ class VmessSubscription
     node = node_result.result
 
     uuid = T.cast(node.fetch(:uuid), T.nilable(String))
-    if uuid.nil? || uuid.empty?
-      return Kirei::Services::Result.new(errors: [Kirei::Errors::JsonApiError.new(code: "v2ray_uuid_missing")])
+    ws_path = T.cast(node.fetch(:ws_path), T.nilable(String))
+    if uuid.nil? || uuid.empty? || ws_path.nil? || ws_path.empty?
+      return Kirei::Services::Result.new(errors: [Kirei::Errors::JsonApiError.new(code: "v2ray_not_configured")])
     end
 
     # Standard vmess link JSON format (V2RayN spec)
@@ -29,7 +30,7 @@ class VmessSubscription
       "net" => "ws",
       "type" => "none",
       "host" => node.fetch(:ip),
-      "path" => T.cast(node.fetch(:ws_path), String),
+      "path" => ws_path,
       "tls" => "tls",
       "sni" => node.fetch(:ip),
     }

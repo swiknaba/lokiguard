@@ -1,4 +1,4 @@
-ARG RUBY_VERSION=4.0.1
+ARG RUBY_VERSION=4.0.10
 FROM ruby:${RUBY_VERSION}-alpine3.23 AS base
 
 # Update core packages
@@ -47,7 +47,7 @@ RUN V2RAY_ARCH="64" && \
     && rm -rf /tmp/v2ray /tmp/v2ray.zip
 
 # Install Xray (for VLESS+Reality Ghost Mode)
-ARG XRAY_VERSION=25.5.16
+ARG XRAY_VERSION=26.11.9
 RUN XRAY_ARCH="64" && \
     ARCH=$(uname -m) && \
     if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then \

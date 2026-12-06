@@ -11,5 +11,7 @@
 
 TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "unknown")
 HASH=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+# Mark builds of uncommitted changes, so that a deploy check can tell them apart from HEAD.
+git diff --quiet HEAD 2>/dev/null || HASH="${HASH}-dirty"
 
 echo "${TAG}-${HASH}"

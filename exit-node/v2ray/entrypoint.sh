@@ -13,21 +13,15 @@ if [ -z "${V2RAY_UUID}" ]; then
         V2RAY_UUID=$(cat "${CONFIG_DIR}/uuid")
     else
         V2RAY_UUID=$(cat /proc/sys/kernel/random/uuid)
-        echo "${V2RAY_UUID}" > "${CONFIG_DIR}/uuid"
         echo "Generated new UUID"
     fi
 fi
+# The API publishes the UUID from this file, so it must match an override too.
+echo "${V2RAY_UUID}" > "${CONFIG_DIR}/uuid"
 echo "UUID: ${V2RAY_UUID}"
 
-# WebSocket path: use V2RAY_WS_PATH env var if set, otherwise read from volume or generate
-if [ -n "${V2RAY_WS_PATH}" ]; then
-    WS_PATH="${V2RAY_WS_PATH}"
-elif [ -f "${CONFIG_DIR}/ws_path" ]; then
-    WS_PATH=$(cat "${CONFIG_DIR}/ws_path")
-else
-    WS_PATH="/$(head /dev/urandom | tr -dc a-z0-9 | head -c 16)"
-    echo "${WS_PATH}" > "${CONFIG_DIR}/ws_path"
-fi
+# Traefik routes only this path, so a generated path could never receive traffic.
+WS_PATH="${V2RAY_WS_PATH:?V2RAY_WS_PATH is required}"
 echo "WebSocket Path: ${WS_PATH}"
 
 # Export variables for envsubst

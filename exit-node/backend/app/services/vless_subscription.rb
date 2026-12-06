@@ -13,7 +13,6 @@ class VlessSubscription
   # All supported cover-site SNIs with display labels
   SNI_PRESETS = T.let({
     "web.whatsapp.com" => "WhatsApp",
-    "teams.live.com" => "Teams",
     "slack.com" => "Slack",
     "discord.com" => "Discord",
   }.freeze, T::Hash[String, String])

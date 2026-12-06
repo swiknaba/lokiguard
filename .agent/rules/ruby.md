@@ -10,7 +10,7 @@ We use Ruby as language of choice for backend applications.
 * **Style Guide**: We follow the **RuboCop** standard configuration.
 * **Type Checking**: We use **Sorbet** (https://github.com/sorbet/sorbet) for type safety.
 * **Framework**: We use **Kirei** (https://github.com/swiknaba/kirei) for RESTful APIs.
-* **Version**: `ruby 4.0.1`
+* **Version**: `ruby 4.0.10`
 
 ## 2. Naming & Style
 * **Snake Case**: Use `snake_case` for methods and variables.

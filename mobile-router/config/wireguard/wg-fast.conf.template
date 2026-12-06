@@ -6,6 +6,7 @@ MTU = 1280
 
 [Peer]
 PublicKey = ${SERVER_PUBLIC_KEY}
+PresharedKey = ${PRESHARED_KEY}
 AllowedIPs = 0.0.0.0/0
 Endpoint = ${SERVER_ENDPOINT}
 PersistentKeepalive = 25

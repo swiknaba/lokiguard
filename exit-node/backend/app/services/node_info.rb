@@ -18,9 +18,8 @@ class NodeInfo
       File.read("/v2ray/uuid").strip rescue nil
     end
 
-    ws_path = ENV.fetch("V2RAY_WS_PATH") do
-      File.read("/v2ray/ws_path").strip rescue nil
-    end
+    # Compose passes the same path to V2Ray, Traefik, and the API.
+    ws_path = ENV.fetch("V2RAY_WS_PATH", nil)
 
     vless_uuid = ENV.fetch("VLESS_UUID") do
       File.read("/xray-vless/uuid").strip rescue nil
@@ -54,7 +53,7 @@ class NodeInfo
 
   sig { returns(T::Boolean) }
   def self.wireguard_available?
-    File.exist?("/wireguard/publickey") || File.exist?("/data/publickey")
+    File.exist?("/peers/publickey")
   end
 
   sig { returns(T::Boolean) }
