@@ -1,0 +1,30 @@
+#!/usr/bin/env ruby
+# typed: strict
+# frozen_string_literal: true
+
+require "bundler/setup"
+require "sorbet-runtime"
+require_relative "../app/services/wireguard_peer_registry"
+
+usage = "Usage: ruby bin/wireguard-peer add|remove CLIENT_PUBLIC_KEY"
+action, public_key = ARGV
+abort usage unless ARGV.length == 2 && public_key && %w[add remove].include?(action)
+
+registry = WireguardPeerRegistry.local
+begin
+  if action == "add"
+    # The router keeps one PSK file per exit node, named after the exit node's public key.
+    server_key = File.read(ENV.fetch("WIREGUARD_PUBLIC_KEY_FILE", "/peers/publickey")).chomp
+    abort "Invalid WireGuard server public key" unless WireguardPeerRegistry.valid_key?(server_key)
+
+    puts "Exit node PSK file: #{registry.add(public_key)}"
+    puts "Router PSK file: /data/wireguard/preshared-keys/#{WireguardPeerRegistry.key_id(server_key)}.presharedkey"
+  else
+    registry.remove(public_key)
+    puts "Peer removed. Restart the WireGuard service to apply the change."
+  end
+rescue WireguardPeerRegistry::Error => e
+  abort e.message
+rescue SystemCallError
+  abort "WireGuard peer storage or server public key unavailable"
+end

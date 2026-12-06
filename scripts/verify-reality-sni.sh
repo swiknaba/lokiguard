@@ -6,8 +6,8 @@
 # that Reality returns the genuine TLS certificate for that site.
 #
 
-EXIT_NODE_HOST="wireguard.example.com"
-SNIS=("web.whatsapp.com" "teams.live.com" "slack.com" "discord.com")
+EXIT_NODE_HOST="${1:?Usage: verify-reality-sni.sh REALITY_HOST}"
+SNIS=("web.whatsapp.com" "slack.com" "discord.com")
 
 GREEN='\033[0;32m'
 RED='\033[0;31m'

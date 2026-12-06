@@ -17,7 +17,7 @@ RUN apk add --no-cache \
     && mkdir -p /data /var/log/xray
 
 # Download and install Xray-core
-ARG XRAY_VERSION=26.10.21
+ARG XRAY_VERSION=26.11.9
 RUN apk add --no-cache unzip \
     && XRAY_ARCH="64" && \
     ARCH=$(uname -m) && \
@@ -40,6 +40,6 @@ COPY config.json.template /etc/xray/config.json.template
 RUN chmod +x /entrypoint.sh
 
 # Internal ports — Traefik routes each SNI to its matching port
-EXPOSE 10444/tcp 10445/tcp 10446/tcp 10447/tcp
+EXPOSE 10444/tcp 10446/tcp 10447/tcp
 
 ENTRYPOINT ["/entrypoint.sh"]

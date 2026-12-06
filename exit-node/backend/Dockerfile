@@ -1,4 +1,4 @@
-ARG RUBY_VERSION=4.0.8
+ARG RUBY_VERSION=4.0.10
 FROM ruby:${RUBY_VERSION}-alpine3.23 AS base
 
 # Apply the current Alpine 3.23 security fixes to the Ruby image base.

@@ -13,10 +13,11 @@ if [ -z "${VLESS_UUID}" ]; then
         VLESS_UUID=$(cat "${CONFIG_DIR}/uuid")
     else
         VLESS_UUID=$(cat /proc/sys/kernel/random/uuid)
-        echo "${VLESS_UUID}" > "${CONFIG_DIR}/uuid"
         echo "Generated new UUID"
     fi
 fi
+# The API publishes the UUID from this file, so it must match an override too.
+echo "${VLESS_UUID}" > "${CONFIG_DIR}/uuid"
 echo "UUID: ${VLESS_UUID}"
 
 # Generate Reality x25519 keypair if not provided
@@ -58,7 +59,6 @@ echo "Short ID: ${VLESS_REALITY_SHORT_ID}"
 
 # Per-SNI internal ports (Traefik routes each SNI to the correct port)
 export XRAY_PORT_WHATSAPP="${XRAY_PORT_WHATSAPP:-10444}"
-export XRAY_PORT_TEAMS="${XRAY_PORT_TEAMS:-10445}"
 export XRAY_PORT_SLACK="${XRAY_PORT_SLACK:-10446}"
 export XRAY_PORT_DISCORD="${XRAY_PORT_DISCORD:-10447}"
 
@@ -67,7 +67,7 @@ export VLESS_UUID
 export VLESS_REALITY_PRIVATE_KEY
 export VLESS_REALITY_SHORT_ID
 
-echo "Ports: WhatsApp=${XRAY_PORT_WHATSAPP} Teams=${XRAY_PORT_TEAMS} Slack=${XRAY_PORT_SLACK} Discord=${XRAY_PORT_DISCORD}"
+echo "Ports: WhatsApp=${XRAY_PORT_WHATSAPP} Slack=${XRAY_PORT_SLACK} Discord=${XRAY_PORT_DISCORD}"
 
 # Generate Xray configuration
 echo "Generating configuration from template..."

@@ -4,7 +4,7 @@
 class PublicKey
   extend T::Sig
 
-  WIREGUARD_DATA_PATH = T.let("/wireguard", String)
+  WIREGUARD_DATA_PATH = T.let("/peers", String)
 
   sig { returns(Kirei::Services::Result[T::Hash[Symbol, T.untyped]]) }
   def self.call

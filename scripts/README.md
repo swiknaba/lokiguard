@@ -36,10 +36,12 @@ The deploy script detects Docker is already installed and just updates the conta
 ### 1. Deploy / Update
 
 ```bash
-./scripts/deploy-exit-node.sh <SERVER_HOST>
+./scripts/deploy-exit-node.sh
 ```
-*   Example: `./scripts/deploy-exit-node.sh exit.example.com`
-*   Builds the exit-node images directly on the server (remote build).
+*   Set `EXIT_NODE_SSH_HOST` and `EXIT_NODE_API_HOST` in `scripts/.env`.
+*   Builds the exit-node images on the server and waits until all services are healthy.
+*   Before it changes the server, it saves `rollout-<time>` in `/root/apps/lokiguard`. The directory holds the Compose file, `.env`, image list, and volume archives. To roll back, copy `docker-compose.yml` and `.env` back and run `docker compose up -d`.
+*   Then `scripts/verify-exit-node.sh` sends traffic through every subscription link. It requires Docker and `jq`.
 
 ### 2. Local Testing (Optional)
 

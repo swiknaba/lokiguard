@@ -1,69 +1,74 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
 #
 # LokiGuard Exit Node - Deploy to Remote Server
-# Builds images on the server and deploys the stack
-# Uses wireguard.example.com (DNS-only) for server management
+# Syncs exit-node/, rebuilds and restarts the stack on the server, and waits until every service is healthy.
+# Then scripts/verify-exit-node.sh sends traffic through every subscription link from this machine.
+#
+# Settings: EXIT_NODE_SSH_HOST and EXIT_NODE_API_HOST, from the environment or scripts/.env.
 #
 
-EXIT_NODE_HOST="wireguard.example.com"
-SSH_KEY="${SSH_KEY:-~/.ssh/lokiguard}"
 SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_FILE="$SCRIPT_DIR/scripts/.env"
+# Read single keys only: scripts/.env also holds values that are not valid shell.
+setting() { [ -f "$ENV_FILE" ] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; }
+EXIT_NODE_SSH_HOST="${EXIT_NODE_SSH_HOST:-$(setting EXIT_NODE_SSH_HOST)}"
+EXIT_NODE_API_HOST="${EXIT_NODE_API_HOST:-$(setting EXIT_NODE_API_HOST)}"
+SSH_KEY="${SSH_KEY:-$HOME/.ssh/lokiguard}"
+: "${EXIT_NODE_SSH_HOST:?Set EXIT_NODE_SSH_HOST in scripts/.env}"
+: "${EXIT_NODE_API_HOST:?Set EXIT_NODE_API_HOST in scripts/.env}"
 
 GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
 NC='\033[0m'
 log() { echo -e "${GREEN}[DEPLOY]${NC} $1"; }
-warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
+
+# Fail before the server changes if this machine cannot run the verification.
+"$SCRIPT_DIR/scripts/verify-exit-node.sh" --prepare
 
 GIT_SHA=$("$SCRIPT_DIR/scripts/getversion.sh")
-log "Deploying LokiGuard Exit Node to $EXIT_NODE_HOST..."
-log "Version: $GIT_SHA"
+SSH=(ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new)
+log "Deploying LokiGuard Exit Node $GIT_SHA to $EXIT_NODE_SSH_HOST..."
 
-# 1. Ensure remote directory exists
-ssh -i "$SSH_KEY" -o StrictHostKeyChecking=no "root@$EXIT_NODE_HOST" \
-  "mkdir -p /root/apps/lokiguard"
+"${SSH[@]}" "root@$EXIT_NODE_SSH_HOST" "mkdir -p /root/apps/lokiguard"
 
-# 2. Sync exit-node files to remote
+log "Backing up the current deployment..."
+"${SSH[@]}" "root@$EXIT_NODE_SSH_HOST" bash -s <<'REMOTE_SCRIPT'
+set -euo pipefail
+cd /root/apps/lokiguard
+# Rollback: copy docker-compose.yml and .env back from the backup, then run docker compose up -d.
+# The volume archives contain keys. The backup directory is root-only.
+backup="rollout-$(date -u +%Y%m%dT%H%M%SZ)"
+install -d -m 700 "$backup"
+cp -p docker-compose.yml .env "$backup/"
+docker compose ps --format '{{.Service}} {{.Image}}' > "$backup/images.txt"
+for volume in $(docker volume ls -q --filter label=com.docker.compose.project=lokiguard); do
+    docker run --rm -v "$volume:/volume:ro" -v "$PWD/$backup:/backup" alpine:3.23.7 \
+        tar -czf "/backup/$volume.tgz" -C /volume .
+done
+echo "[REMOTE] Backup: /root/apps/lokiguard/$backup"
+REMOTE_SCRIPT
+
 log "Syncing files..."
-rsync -avz --progress \
-    -e "ssh -i $SSH_KEY -o StrictHostKeyChecking=no" \
+rsync -az \
+    -e "ssh -i $SSH_KEY -o StrictHostKeyChecking=accept-new" \
     --exclude '.git' \
-    --exclude 'node_modules' \
-    --exclude '__pycache__' \
+    --exclude '.env' \
     --exclude '.DS_Store' \
     --exclude 'remote-deploy.sh' \
-    "$SCRIPT_DIR/exit-node/" "root@$EXIT_NODE_HOST:/root/apps/lokiguard/"
+    "$SCRIPT_DIR/exit-node/" "root@$EXIT_NODE_SSH_HOST:/root/apps/lokiguard/"
 
-# 2. Build and deploy on the server
-log "Building and deploying on server..."
-ssh -i "$SSH_KEY" -o StrictHostKeyChecking=no "root@$EXIT_NODE_HOST" bash -s <<REMOTE_SCRIPT
-set -e
-export GIT_SHA=$GIT_SHA
-mkdir -p /root/apps/lokiguard
+log "Building and starting services..."
+"${SSH[@]}" "root@$EXIT_NODE_SSH_HOST" bash -s <<REMOTE_SCRIPT
+set -euo pipefail
 cd /root/apps/lokiguard
-
-echo "[REMOTE] Building and Starting services..."
-docker compose up -d --build --remove-orphans
-
-echo "[REMOTE] Waiting for services to start..."
-sleep 5
-
-echo "[REMOTE] Service status:"
+# Pin the deployed images, so that a later plain "docker compose up" does not look for "latest".
+sed -i '/^GIT_SHA=/d' .env
+echo "GIT_SHA=$GIT_SHA" >> .env
+docker compose up -d --build --remove-orphans --wait --wait-timeout 300
 docker compose ps
 REMOTE_SCRIPT
 
-# 3. Verify deployment
-log "Verifying deployment..."
-sleep 3
-if curl -s --connect-timeout 5 "https://exit.example.com/api/healthz" > /dev/null 2>&1; then
-    log "API is healthy!"
-else
-    warn "API health check failed - may still be starting"
-fi
-
-log ""
-log "Exit Node (LokiGuard) deployed to $EXIT_NODE_HOST"
-log "API: https://exit.example.com"
-log "WireGuard: $EXIT_NODE_HOST:51820/udp"
+log "Verifying from this machine..."
+"$SCRIPT_DIR/scripts/verify-exit-node.sh" "$EXIT_NODE_API_HOST" "$GIT_SHA"
+log "Exit node $GIT_SHA is deployed and verified."

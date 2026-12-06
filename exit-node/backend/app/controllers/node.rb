@@ -23,7 +23,7 @@ module Controllers
     sig { returns(T.anything) }
     def register_peer
       public_key = params["public_key"]
-      result = RegisterPeer.call(public_key: public_key)
+      result = RegisterPeer.call(public_key: public_key.is_a?(String) ? public_key : nil)
       render_result(result)
     end
 

@@ -27,27 +27,6 @@
       }
     },
     {
-      "tag": "vless-teams",
-      "port": ${XRAY_PORT_TEAMS},
-      "listen": "0.0.0.0",
-      "protocol": "vless",
-      "settings": {
-        "clients": [{ "id": "${VLESS_UUID}", "flow": "xtls-rprx-vision" }],
-        "decryption": "none"
-      },
-      "streamSettings": {
-        "network": "tcp",
-        "security": "reality",
-        "realitySettings": {
-          "show": false,
-          "dest": "teams.live.com:443",
-          "serverNames": ["teams.live.com"],
-          "privateKey": "${VLESS_REALITY_PRIVATE_KEY}",
-          "shortIds": ["${VLESS_REALITY_SHORT_ID}"]
-        }
-      }
-    },
-    {
       "tag": "vless-slack",
       "port": ${XRAY_PORT_SLACK},
       "listen": "0.0.0.0",
