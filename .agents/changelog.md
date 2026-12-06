@@ -9,3 +9,4 @@
 - 2026-12-06: Removed the Teams Ghost target, because Ghost does not connect through it.
 - 2026-12-06: Made V2Ray, Traefik, and the subscription use one WebSocket path, because the subscription could fail or publish a stale path.
 - 2026-12-06: Made the exit-node deploy back up the server state, pin the deployed images, wait for healthy services, and send traffic through every subscription link, so a broken deploy fails and can be rolled back.
+- 2026-12-06: Made the WireGuard peer operator command boot the app like the API, so app code needs no standard-library requires.

@@ -1,13 +1,6 @@
 # typed: strict
 # frozen_string_literal: true
 
-require "base64"
-require "digest"
-require "fileutils"
-require "ipaddr"
-require "securerandom"
-require "tempfile"
-
 # Stores registered WireGuard peers. The API only looks up addresses. Only the operator command writes
 # the registry and the PSK files, which the API cannot read.
 class WireguardPeerRegistry

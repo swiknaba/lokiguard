@@ -2,9 +2,7 @@
 # typed: strict
 # frozen_string_literal: true
 
-require "bundler/setup"
-require "sorbet-runtime"
-require_relative "../app/services/wireguard_peer_registry"
+require_relative "../app"
 
 usage = "Usage: ruby bin/wireguard-peer add|remove CLIENT_PUBLIC_KEY"
 action, public_key = ARGV
